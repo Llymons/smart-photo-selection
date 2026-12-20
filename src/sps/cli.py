@@ -36,6 +36,38 @@ def _build_parser() -> argparse.ArgumentParser:
                         help="technical,aesthetic,composition,semantic 权重")
     select.add_argument("--max-candidates", type=int, default=80,
                         help="每张照片最多保留的候选框数量")
+
+    final_train = sub.add_parser(
+        "final-train",
+        help="期末真实任务：在带 GT 的组照上交叉验证并训练偏好排序器",
+    )
+    final_train.add_argument("--data", default="../testA",
+                             help="带 GT.jpg 的标注数据根目录")
+    final_train.add_argument("--out-dir", default="outputs/final",
+                             help="模型与实验报告输出目录")
+    final_train.add_argument("--l2", type=float, default=0.001,
+                             help="L2 正则系数（默认由分组交叉验证选定）")
+    final_train.add_argument("--splits", type=int, default=5,
+                             help="重复分组交叉验证折数")
+    final_train.add_argument("--repeats", type=int, default=20,
+                             help="重复分组交叉验证次数；0 表示跳过")
+    final_train.add_argument("--seed", type=int, default=20261220,
+                             help="重复分组划分的随机种子")
+    final_train.add_argument("--skip-loo", action="store_true",
+                             help="跳过留一组交叉验证以加快调试")
+
+    final_predict = sub.add_parser(
+        "final-predict",
+        help="期末真实任务：用训练好的偏好排序器生成盲测完整排序",
+    )
+    final_predict.add_argument("--data", default="../testB",
+                               help="无 GT 的测试数据根目录")
+    final_predict.add_argument("--model", default="outputs/final/model.json",
+                               help="final-train 保存的模型 JSON")
+    final_predict.add_argument("--out", default="outputs/final/submission.csv",
+                               help="待提交的 folder,ranking CSV")
+    final_predict.add_argument("--details", default=None,
+                               help="逐图得分与特征贡献 JSON（默认与 CSV 同目录）")
     return parser
 
 
@@ -71,6 +103,95 @@ def _cmd_select(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_final_train(args: argparse.Namespace) -> int:
+    from .final_data import load_labelled_groups
+    from .final_pipeline import (
+        build_training_report,
+        extract_labelled_features,
+        train_final_model,
+    )
+
+    groups = load_labelled_groups(args.data)
+    print(f"读取标注组 {len(groups)} 组，正在提取候选级特征……", flush=True)
+    features = extract_labelled_features(groups)
+    print(
+        f"共 {len(features.groups)} 张 GT 正样本、{features.pairs} 张其他候选，"
+        f"{len(features.feature_names)} 维特征",
+        flush=True,
+    )
+    model = train_final_model(features, l2=args.l2)
+    report = build_training_report(
+        features, model,
+        n_splits=args.splits, n_repeats=args.repeats, seed=args.seed,
+        include_loo=not args.skip_loo,
+    )
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    model_path = out_dir / "model.json"
+    metrics_path = out_dir / "metrics.json"
+    model.save(model_path)
+    metrics_path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8",
+    )
+    print(f"最终模型：{model_path}")
+    print(f"训练与评测报告：{metrics_path}")
+    if "leave_one_group_out" in report:
+        summary = report["leave_one_group_out"]["summary"]
+        print(
+            "留一组交叉验证："
+            f"Top-1 {summary['top1_correct']}/{summary['groups']}="
+            f"{summary['top1_accuracy']:.1%}，"
+            f"成对准确率 {summary['pairwise_accuracy']:.1%}，"
+            f"MRR {summary['mrr']:.3f}"
+        )
+    if "repeated_group_cv" in report:
+        summary = report["repeated_group_cv"]["summary"]
+        print(
+            f"重复 {args.splits} 折分组交叉验证（{args.repeats} 次）："
+            f"Top-1 {summary['top1_accuracy_mean']:.1%}"
+            f"±{summary['top1_accuracy_std']:.1%}，"
+            f"成对准确率 {summary['pairwise_accuracy_mean']:.1%}，"
+            f"MRR {summary['mrr_mean']:.3f}"
+        )
+    return 0
+
+
+def _cmd_final_predict(args: argparse.Namespace) -> int:
+    from .final_data import load_blind_groups
+    from .final_pipeline import write_submission_csv
+    from .preference_ranker import PairwiseLogisticRanker
+
+    groups = load_blind_groups(args.data)
+    model = PairwiseLogisticRanker.load(args.model)
+    detailed, elapsed = write_submission_csv(model, groups, args.out)
+    details_path = (Path(args.details) if args.details
+                    else Path(args.out).parent / "ranking_details.json")
+    details_path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "submission": str(args.out),
+        "groups": len(groups),
+        "candidates": sum(len(g.candidates) for g in groups),
+        "elapsed_seconds": elapsed,
+        "model": {
+            "type": model.model_type,
+            "feature_count": len(model.feature_names),
+            "l2": model.l2,
+        },
+        "predictions": detailed,
+    }
+    details_path.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8",
+    )
+    print(f"已完成 {len(groups)} 组、{payload['candidates']} 张候选的排序，"
+          f"特征与排序耗时 {elapsed:.2f} 秒")
+    print(f"提交文件：{args.out}（已校验组数、编号完整性与唯一性）")
+    print(f"逐图得分与贡献：{details_path}")
+    for group in groups:
+        top = detailed[group.name][0]
+        print(f"  {group.name}: {top['id']}  (score={top['score']:.3f})")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -78,6 +199,10 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_demo(args)
     if args.command == "select":
         return _cmd_select(args)
+    if args.command == "final-train":
+        return _cmd_final_train(args)
+    if args.command == "final-predict":
+        return _cmd_final_predict(args)
     parser.error("unknown command")
     return 2
 
