@@ -68,6 +68,35 @@ python -m sps.cli final-predict --data ../testB --model outputs/final/model.json
 新的监督真值，也不宣称比训练默认更准确；默认 `outputs/final/submission.csv`
 仍是主提交版本。详细结果见 [期末阶段实验记录](docs/final-progress.md)。
 
+### 决策卡、翻转阈值与 jackknife 稳健性
+
+在默认或受控推理时，`final-predict` 还会生成 `selection_insights.json`：
+
+- **首选/次选决策卡**：以中文说明第一名领先多少、在四类线索上相对第二名的
+  加减分，以及需要接受的取舍。例如 B01 首选 04，对第二名 02 的主要优势是
+  构图与平衡（+3.617）和清晰度与细节（+1.063），取舍是影调与曝光（−0.241）。
+- **可控翻转阈值**：利用分数对每类系数是线性的，直接解析求出另一张候选追平
+  第一名的系数。B03 首选 01，只把构图系数从 1 提到约 **1.055** 就会并列，
+  再提高则 04 反超；B15 的细节系数提到约 **1.058** 时，02 会追平 01。它把
+  “滑杆怎么调会改变结论”从主观猜测变成了可计算的反事实。
+- **jackknife 重训共识**：`final-stability` 逐一留出 20 个训练场景，重新训练
+  20 个模型并给 testB 首选投票。14 组高共识、5 组中共识、1 组低共识，
+  6/20 组全票一致；B17 的默认首选 05 只获得 14/20 支持。这是对训练场景组成
+  的确定性敏感性分析，不是正确率概率。
+- **人工复核队列**：`review_queue.json` 合并“相对分差小”与“重训共识未达高”
+  两种证据，建议优先复核 B03、B04、B10、B14、B15、B17 共 6 组。
+
+```powershell
+# 逐一留出训练场景重训并投票；默认推理会自动同时写出 selection_insights.json
+python -m sps.cli final-stability --train ../testA --data ../testB `
+    --model outputs/final/model.json --out outputs/final/stability.json
+
+# 输出：outputs/final/stability.json、review_queue.json
+```
+
+这些分析只提供额外证据，不修改冻结权重、默认排序或正式提交。当前自动化测试
+共 30 个且全部通过；GUI、可执行文件、期末报告和图件仍待完成。
+
 ## 项目简介
 
 出去拍照时，同一场景常常会连拍好几张，回来再一张张挑，既花时间，也很看当时的心情。这个项目想做的就是把这件小事自动化，具体分两部分：
