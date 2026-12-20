@@ -8,6 +8,38 @@
 [![OpenCV](https://img.shields.io/badge/OpenCV-4.8%2B-5C3EE8?logo=opencv&logoColor=white)](https://opencv.org/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
+## 期末真实数据进展（2026-12-20）
+
+期末任务与期中的合成原型不同：`testA` 提供 20 组人工真值，每组 `GT.jpg` 是最终
+选中的正样本，数字 PNG 是其他候选；`testB` 提供 20 组、133 张无标签候选，需要
+按构图提交每组的完整排序。原型的“先自行裁剪再选片”流程不适合直接决定期末名次，
+因此新增了一条**不重新裁剪、直接评价给定候选、从人工偏好对中学习权重**的链路：
+
+| 期末真实任务指标 | 期中原型（只读诊断） | 新学习排序器（留一组验证） |
+|---|---:|---:|
+| GT 排第一 Top-1 | 25.0%（5/20） | **75.0%（15/20）** |
+| GT vs 其他候选的成对准确率 | 50.5%（50/99） | **87.9%（87/99）** |
+| GT 平均倒数排名 MRR | 0.458 | **0.837** |
+| GT 平均预测名次 | 3.45 | **1.60** |
+
+新流程只依赖 NumPy 与 OpenCV：71 维可解释全图特征 → 组均衡 L2 成对逻辑回归
+（71 个可学习权重，纯 NumPy 牛顿法）→ 组内连续分数排序。由于只有 20 组，更保守
+的**重复 5 折分组验证**（20 次）为 Top-1 **58.0% ± 9.1%**、成对准确率
+**82.6%**、MRR **0.739**；随机 Top-1 的解析期望为 21.3%。详细协议、特征、
+误差说明与训练细节见 [期末阶段实验记录](docs/final-progress.md)。
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m sps.cli final-train --data ../testA --out-dir outputs/final
+python -m sps.cli final-predict --data ../testB --model outputs/final/model.json `
+    --out outputs/final/submission.csv
+```
+
+训练报告写入 `outputs/final/metrics.json`，模型与 testB 待提交排序分别写入
+`model.json` 和 `submission.csv`；逐图分数、特征贡献与耗时在
+`ranking_details.json`。`testB/submission.csv` 原始模板尚未覆盖。当前完成的是
+离线核心与评测，GUI、可执行文件、最终报告和图件仍待后续阶段完成。
+
 ## 项目简介
 
 出去拍照时，同一场景常常会连拍好几张，回来再一张张挑，既花时间，也很看当时的心情。这个项目想做的就是把这件小事自动化，具体分两部分：
@@ -93,7 +125,7 @@ smart-photo-selection/
 └── outputs/               # 运行输出（不入库）
 ```
 
-## 当前状态
+## 期中原型状态（历史）
 
 - [x] 问题定义与任务形式化
 - [x] 相关方法调研与系统方案设计
