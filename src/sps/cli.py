@@ -68,6 +68,19 @@ def _build_parser() -> argparse.ArgumentParser:
                                help="待提交的 folder,ranking CSV")
     final_predict.add_argument("--details", default=None,
                                help="逐图得分与特征贡献 JSON（默认与 CSV 同目录）")
+    final_predict.add_argument(
+        "--preset", default="balanced", choices=["balanced", "detail_focus", "composition_focus", "vivid_color"],
+        help="可控选片起点：balanced 保持训练默认；其余预设强调不同审美线索",
+    )
+    final_predict.add_argument(
+        "--control", action="append", default=[], metavar="NAME=FACTOR",
+        help="覆盖线索权重，例如 detail=2、composition=1.5、color=-1、tone=0；可重复",
+    )
+
+    sub.add_parser(
+        "final-controls",
+        help="查看可控选片的四类线索、取值含义和内置偏好预设",
+    )
     return parser
 
 
@@ -159,11 +172,20 @@ def _cmd_final_train(args: argparse.Namespace) -> int:
 def _cmd_final_predict(args: argparse.Namespace) -> int:
     from .final_data import load_blind_groups
     from .final_pipeline import write_submission_csv
+    from .preference_controls import parse_control_overrides, SelectionControls
     from .preference_ranker import PairwiseLogisticRanker
 
     groups = load_blind_groups(args.data)
     model = PairwiseLogisticRanker.load(args.model)
-    detailed, elapsed = write_submission_csv(model, groups, args.out)
+    try:
+        overrides = parse_control_overrides(args.control)
+        controls = SelectionControls.from_preset(args.preset, overrides or None)
+    except (KeyError, ValueError) as exc:
+        print(f"可控选片参数无效：{exc}", file=sys.stderr)
+        return 2
+    detailed, elapsed = write_submission_csv(
+        model, groups, args.out, controls=controls,
+    )
     details_path = (Path(args.details) if args.details
                     else Path(args.out).parent / "ranking_details.json")
     details_path.parent.mkdir(parents=True, exist_ok=True)
@@ -177,6 +199,7 @@ def _cmd_final_predict(args: argparse.Namespace) -> int:
             "feature_count": len(model.feature_names),
             "l2": model.l2,
         },
+        "controls": controls.as_dict(),
         "predictions": detailed,
     }
     details_path.write_text(
@@ -186,9 +209,40 @@ def _cmd_final_predict(args: argparse.Namespace) -> int:
           f"特征与排序耗时 {elapsed:.2f} 秒")
     print(f"提交文件：{args.out}（已校验组数、编号完整性与唯一性）")
     print(f"逐图得分与贡献：{details_path}")
+    print("可控选片设置：" + "，".join(
+        f"{name}={controls.emphasis[name]:g}" for name in controls.emphasis
+    ))
     for group in groups:
         top = detailed[group.name][0]
         print(f"  {group.name}: {top['id']}  (score={top['score']:.3f})")
+    return 0
+
+
+def _cmd_final_controls(args: argparse.Namespace) -> int:
+    from .preference_controls import (
+        CONTROL_DESCRIPTIONS,
+        CONTROL_LABELS,
+        CONTROL_ORDER,
+        MAX_EMPHASIS,
+        MIN_EMPHASIS,
+        PRESETS,
+        SelectionControls,
+    )
+
+    print("可控选片：不重训模型，只调四类线索的重视程度")
+    print(f"系数范围 [{MIN_EMPHASIS:g}, {MAX_EMPHASIS:g}]；"
+          "1=训练默认，0=忽略该线索，>1=加强，负值=反转该线索的已学方向。")
+    print("\n四类控制：")
+    for name in CONTROL_ORDER:
+        print(f"  {name:<12} {CONTROL_LABELS[name]}：{CONTROL_DESCRIPTIONS[name]}")
+    print("\n内置预设：")
+    for key, preset in PRESETS.items():
+        controls = SelectionControls.from_preset(key)
+        changed = {k: v for k, v in controls.emphasis.items() if v != 1.0}
+        suffix = "全为 1" if not changed else "，".join(f"{k}={v:g}" for k, v in changed.items())
+        print(f"  {key:<18} {preset.label}（{suffix}）")
+        print(f"  {'':<18} {preset.description}")
+    print("\n自定义示例：--preset balanced --control detail=2 --control color=-1 --control tone=0")
     return 0
 
 
@@ -203,6 +257,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_final_train(args)
     if args.command == "final-predict":
         return _cmd_final_predict(args)
+    if args.command == "final-controls":
+        return _cmd_final_controls(args)
     parser.error("unknown command")
     return 2
 

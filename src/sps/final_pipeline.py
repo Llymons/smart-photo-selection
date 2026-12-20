@@ -12,7 +12,7 @@ import csv
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Sequence
+from typing import TYPE_CHECKING, Any, Sequence
 
 import numpy as np
 
@@ -23,6 +23,9 @@ from .candidate_features import (
 )
 from .final_data import SeriesGroup, validate_ranking_csv
 from .preference_ranker import PairwiseLogisticRanker
+
+if TYPE_CHECKING:  # pragma: no cover - typing only
+    from .preference_controls import SelectionControls
 
 
 @dataclass
@@ -307,14 +310,20 @@ def rank_group(
     model: PairwiseLogisticRanker,
     group: SeriesGroup,
     config: FeatureConfig | None = None,
+    controls: "SelectionControls | None" = None,
 ) -> list[dict[str, Any]]:
-    """Score and explain all numbered candidates of one group (GT excluded)."""
+    """Score and explain numbered candidates, optionally steered by controls.
+
+    GT is excluded.  Rank order is higher preference score first; filename is
+    only a deterministic tie-breaker.  Contributions always sum exactly to the
+    reported score, including when user controls are active.
+    """
     mappings = [features_for_path(path, config) for path in group.candidates]
     matrix = np.stack([
         vector_from_mapping(mapping, model.feature_names) for mapping in mappings
     ])
-    scores = model.predict(matrix)
-    contributions = model.contributions(matrix)
+    scores = model.predict(matrix, controls=controls)
+    contributions = model.contributions(matrix, controls=controls)
     records: list[dict[str, Any]] = []
     for index, path in enumerate(group.candidates):
         records.append({
@@ -338,11 +347,12 @@ def predictions_as_json(
     model: PairwiseLogisticRanker,
     groups: Sequence[SeriesGroup],
     config: FeatureConfig | None = None,
+    controls: "SelectionControls | None" = None,
 ) -> dict[str, Any]:
     """Detailed, explainable ranking records suitable for GUI/tests/reports."""
     detailed: dict[str, Any] = {}
     for group in groups:
-        records = rank_group(model, group, config)
+        records = rank_group(model, group, config, controls=controls)
         detailed[group.name] = {
             "ranking": [record["id"] for record in records],
             "candidates": records,
@@ -350,6 +360,7 @@ def predictions_as_json(
     return {
         "model_type": model.model_type,
         "feature_config": vars(config or FeatureConfig()).copy(),
+        "controls": controls.as_dict() if controls is not None else None,
         "groups": detailed,
     }
 
@@ -359,15 +370,16 @@ def write_submission_csv(
     groups: Sequence[SeriesGroup],
     output_path: str | Path,
     config: FeatureConfig | None = None,
+    controls: "SelectionControls | None" = None,
 ) -> tuple[dict[str, list[dict[str, Any]]], float]:
-    """Predict, write ``folder,ranking`` CSV, validate, and return details."""
+    """Predict with optional controls, write/validate CSV, return details."""
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     start = time.perf_counter()
     detailed: dict[str, list[dict[str, Any]]] = {}
     rows: list[tuple[str, str]] = []
     for group in groups:
-        records = rank_group(model, group, config)
+        records = rank_group(model, group, config, controls=controls)
         detailed[group.name] = records
         rows.append((group.name, "|".join(r["id"] for r in records)))
     with output_path.open("w", encoding="utf-8", newline="") as handle:

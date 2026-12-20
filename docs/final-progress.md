@@ -143,3 +143,99 @@ python -m unittest discover -s tests -v
 本次实际运行：testB 133 张候选的特征提取、打分、贡献分解与 CSV 写出合计约
 3.36 秒（本机 CPU）。`testB/submission.csv` 的原始模板未被覆盖，待模型和 GUI
 验收后再决定是否正式回填。
+
+## 5. 可控选片：不重训的用户偏好控制
+
+PDF 把“定制需求、可控选片”列为可选特点。本阶段将其落成同一排序器上的连续
+控制量，而不是另训一个不可解释的黑箱。
+
+### 5.1 控制语义
+
+模型原来的贡献是 \(w_j z_j\)。用户控制只改变四类线索的强调系数
+\(\alpha_c\in[-3,3]\)：
+
+\[
+s_\alpha(x)=\sum_j \alpha_{\text{owner}(j)}\,w_j z_j,
+\]
+
+其中 \(\text{owner}(j)\) 把 71 维特征**不重不漏**地分给四类控制：
+
+| 控制键 | 用户语义 | 特征数 | 主要特征 |
+|---|---|---:|---|
+| `detail` | 清晰度与细节 | 8 | 拉普拉斯/Tenengrad、梯度、高频残差、边缘密度、局部细节 |
+| `tone` | 影调与曝光 | 9 | 亮度均值/对比/熵/动态范围、高光、阴影、截断、偏亮程度、亮度偏态 |
+| `color` | 色彩表现 | 13 | 饱和度、色相熵、色彩丰富度、色度分量、RGB 色彩倾向 |
+| `composition` | 构图与平衡 | 41 | 左右对称、主体位置、显著区贴边/集中度、画面平衡、边缘梯度、画幅 |
+
+系数含义：`1` 严格保持训练权重；`0` 关闭该类线索；`>1` 加强该类已学方向；
+负值反转该类已学方向。例如色彩类权重主要学到“避免过饱和、控制色彩复杂度”，
+因此 `color=-1` 会把它翻转为偏好更鲜明、更饱和的方向；`color=0` 则完全不看
+颜色类特征，而不是把颜色调到中性分。控制只重标权重，不改标准化、不重训，
+也不改磁盘上的 `model.json`。由于标准化贡献仍可加，受控模式下各特征贡献
+之和仍精确等于候选得分，可继续解释“为什么在这个偏好下选它”。
+
+### 5.2 内置预设与自定义
+
+| 预设键 | 含义 | 生效系数 |
+|---|---|---|
+| `balanced` | 均衡、训练默认 | 四类全为 1 |
+| `detail_focus` | 清晰细节优先 | `detail=2` |
+| `composition_focus` | 构图平衡优先 | `composition=2` |
+| `vivid_color` | 明艳色彩优先 | `color=-1`，反转已学色彩方向 |
+
+任意预设还可以叠加 `--control 名称=数值` 覆盖，例如同时加强细节与构图：
+`--control detail=1.5 --control composition=1.5`；也支持关闭某类线索或反转方向。
+这种“预设起步 + 连续调节”比只给固定几个模式更灵活，同时又比直接编辑 71 个
+原始特征权重更容易理解。用户可以只调四类，不需要接触模型内部文件名或 API。
+
+### 5.3 testB 上的可控效果实测
+
+默认 `balanced` 重新推理的 CSV 与默认 [submission.csv](../outputs/final/submission.csv)
+SHA-256 完全相同（`D8199C65...F15F2`），证明新功能不改变已验证的默认输出。
+以下为同一模型、同一份 testB 特征仅改变控制系数的结果；testB 无标签，所以这里
+统计的是**用户优先方向对模型输出的实际影响**，不是准确率。
+
+| 控制 | 第一名改变的组数 | 完整顺序改变的组数 | 第一名变化示例 |
+|---|---:|---:|---|
+| `detail_focus`（detail×2） | 2/20 | 10/20 | B15：01→02；B17：05→01 |
+| `composition_focus`（composition×2） | 3/20 | 10/20 | B03：01→04；B04：07→06；B14：02→04 |
+| `vivid_color`（color×−1） | 4/20 | 10/20 | B02：10→09；B03：01→04；B04：07→06；B14：02→03 |
+
+例如 B15 的默认首选是 01，用户把清晰细节提到双倍后改为 02；B04 默认选 07，
+强调构图后改为 06，偏好明艳色彩时也改为 06。说明控制量确实能改变原来的选择，
+而不仅仅是把分数整体乘一个常数。另一方面，某些组在所有预设下首选不变，这是
+正常的：不同线索可能共同支持同一张图，或用户加强的线索原本就不是该组的主要
+分差；控制不是硬性过滤条件。
+
+`vivid_color` 的四个第一名变化中，B02、B04 的新首选色彩丰富度更高，B14 的
+平均饱和度从 0.677 升到 0.832，B03 的均值则略降。这说明反转的是一组已学色彩
+特征的综合方向，不是单一“越饱和越好”的标量，不能保证每次换图都在所有颜色
+指标上单调增加。默认人工偏好权重也不应被解释为对所有人都最优。
+
+受控排序产物保存在 `outputs/final/controls/`：
+
+- `submission_<preset>.csv`：各预设下可单独查看的完整排序，均已通过 20 组/
+  全部编号校验；
+- `ranking_details_<preset>.json`：实际生效的四类系数（`controls` 字段）及
+  受控后的逐图分数/逐特征贡献；
+- `control_effects.json`：与默认排序相比，各组第一名和完整顺序变化的对照记录。
+
+```powershell
+# 查看四类控制、取值解释和预设
+python -m sps.cli final-controls
+
+# 内置预设
+python -m sps.cli final-predict --data ../testB --model outputs/final/model.json `
+    --preset composition_focus `
+    --out outputs/final/controls/submission_composition_focus.csv `
+    --details outputs/final/controls/ranking_details_composition_focus.json
+
+# 自定义系数
+python -m sps.cli final-predict --data ../testB --model outputs/final/model.json `
+    --control detail=2 --control color=-1 --control tone=0 `
+    --out outputs/final/controls/submission_custom.csv
+```
+
+完成可控特点后的测试总数为 22 个（原 6 个 + 期末真实链路 8 个 + 可控选片 8 个），
+其中验证了四类特征归属无重复无遗漏、默认系数逐元素不改变权重与贡献、每类乘数
+只影响自己的特征、贡献之和等于受控分数、非法系数被拒绝。

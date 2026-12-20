@@ -20,9 +20,12 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Sequence
+from typing import TYPE_CHECKING, Any, Sequence
 
 import numpy as np
+
+if TYPE_CHECKING:  # pragma: no cover - typing only
+    from .preference_controls import SelectionControls
 
 
 def _sigmoid(x: np.ndarray) -> np.ndarray:
@@ -230,16 +233,39 @@ class PairwiseLogisticRanker:
             )
         return (features - self.mean_) / self.scale_
 
-    def predict(self, features: np.ndarray) -> np.ndarray:
-        """Return higher-is-better preference scores."""
+    def effective_weights(
+        self,
+        controls: "SelectionControls | None" = None,
+    ) -> np.ndarray:
+        """Return learned weights after optional user-controllable emphasis.
+
+        ``controls=None`` or the balanced default is exactly the validated
+        model.  A control only rescales weights inside its cue family; it does
+        not change standardisation or refit any parameter.
+        """
+        self._check_fitted()
+        if controls is None or controls.is_default():
+            return self.weights_.copy()
+        return controls.effective_weights(self.weights_, self.feature_names)
+
+    def predict(
+        self,
+        features: np.ndarray,
+        controls: "SelectionControls | None" = None,
+    ) -> np.ndarray:
+        """Return higher-is-better preference scores, optionally user-steered."""
         self._check_fitted()
         z = self.standardise(features)
-        return z @ self.weights_
+        return z @ self.effective_weights(controls)
 
-    def contributions(self, features: np.ndarray) -> np.ndarray:
+    def contributions(
+        self,
+        features: np.ndarray,
+        controls: "SelectionControls | None" = None,
+    ) -> np.ndarray:
         """Per-feature additive contributions to each score (same shape)."""
         self._check_fitted()
-        return self.standardise(features) * self.weights_
+        return self.standardise(features) * self.effective_weights(controls)
 
     # ------------------------------------------------------------------ #
     # Persistence

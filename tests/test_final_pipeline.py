@@ -34,6 +34,7 @@ from sps.final_pipeline import (  # noqa: E402
 )
 from sps.image_ops import write_image  # noqa: E402
 from sps.preference_ranker import PairwiseLogisticRanker  # noqa: E402
+from sps.preference_controls import SelectionControls  # noqa: E402
 
 
 def _write(path: Path, value: int) -> None:
@@ -227,6 +228,23 @@ class TestEvaluationAndPrediction(unittest.TestCase):
             payload = predictions_as_json(model, groups[:1])
             self.assertEqual(payload["groups"]["B01"]["ranking"],
                              [r["id"] for r in detailed["B01"]])
+            # The same trained weights can be steered without refitting.
+            controls = SelectionControls.from_preset(
+                "detail_focus", {"color": -1.0},
+            )
+            controlled_path = root / "controlled.csv"
+            controlled, _ = write_submission_csv(
+                model, groups, controlled_path, controls=controls,
+            )
+            self.assertEqual(validate_ranking_csv(controlled_path, groups), [])
+            payload = predictions_as_json(model, groups[:1], controls=controls)
+            self.assertEqual(payload["controls"]["name"], "detail_focus+custom")
+            for records in controlled.values():
+                for candidate in records:
+                    self.assertAlmostEqual(
+                        sum(candidate["contributions"].values()),
+                        candidate["score"], places=9,
+                    )
 
 
 if __name__ == "__main__":

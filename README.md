@@ -40,6 +40,34 @@ python -m sps.cli final-predict --data ../testB --model outputs/final/model.json
 `ranking_details.json`。`testB/submission.csv` 原始模板尚未覆盖。当前完成的是
 离线核心与评测，GUI、可执行文件、最终报告和图件仍待后续阶段完成。
 
+### 可控选片（用户偏好控制）
+
+同一份训练好的模型可在不重训的情况下，按用户需要调整四类线索的重视程度：
+`detail`（清晰度与细节，8 维特征）、`tone`（影调与曝光，9 维）、`color`
+（色彩表现，13 维）、`composition`（构图与平衡，41 维）。对每个特征，实际贡献为
+`alpha[线索] × 已学权重 × 标准化特征`；`alpha=1` 是训练默认，`0` 关闭该类线索，
+`>1` 加强，负值反转该类的已学偏好，合法范围为 `[-3, 3]`。
+
+```powershell
+# 查看四类线索、含义与内置预设
+python -m sps.cli final-controls
+
+# 预设：detail_focus / composition_focus / vivid_color / balanced
+python -m sps.cli final-predict --data ../testB --model outputs/final/model.json `
+    --preset composition_focus --out outputs/final/controls/submission_composition_focus.csv
+
+# 自定义：细节放大 2 倍、反转色彩偏好、关闭影调线索
+python -m sps.cli final-predict --data ../testB --model outputs/final/model.json `
+    --control detail=2 --control color=-1 --control tone=0 `
+    --out outputs/final/controls/submission_custom.csv
+```
+
+实测默认 `balanced` 重跑与默认提交文件 SHA-256 完全一致。其余预设在 testB 上
+改变第一名：清晰细节优先 2/20 组、构图平衡优先 3/20 组、明艳色彩优先 4/20 组
+（三种非默认预设各有 10/20 组出现顺序变化）。非默认结果代表用户的取舍，不是
+新的监督真值，也不宣称比训练默认更准确；默认 `outputs/final/submission.csv`
+仍是主提交版本。详细结果见 [期末阶段实验记录](docs/final-progress.md)。
+
 ## 项目简介
 
 出去拍照时，同一场景常常会连拍好几张，回来再一张张挑，既花时间，也很看当时的心情。这个项目想做的就是把这件小事自动化，具体分两部分：
