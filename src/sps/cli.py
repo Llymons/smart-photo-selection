@@ -76,11 +76,32 @@ def _build_parser() -> argparse.ArgumentParser:
         "--control", action="append", default=[], metavar="NAME=FACTOR",
         help="覆盖线索权重，例如 detail=2、composition=1.5、color=-1、tone=0；可重复",
     )
+    final_predict.add_argument(
+        "--insights", default=None,
+        help="首选/次选决策卡与翻转阈值 JSON（默认输出到 CSV 同目录的 selection_insights.json）",
+    )
 
     sub.add_parser(
         "final-controls",
         help="查看可控选片的四类线索、取值含义和内置偏好预设",
     )
+
+    final_stability = sub.add_parser(
+        "final-stability",
+        help="期末稳健性分析：留一训练场景重训，统计盲测首选的 jackknife 共识",
+    )
+    final_stability.add_argument("--train", default="../testA",
+                                 help="带 GT 的训练场景根目录")
+    final_stability.add_argument("--data", default="../testB",
+                                 help="待分析的盲测场景根目录")
+    final_stability.add_argument("--model", default="outputs/final/model.json",
+                                 help="冻结的默认模型 JSON")
+    final_stability.add_argument("--out", default="outputs/final/stability.json",
+                                 help="稳定性报告 JSON")
+    final_stability.add_argument("--insights", default="outputs/final/selection_insights.json",
+                                 help="用于合并复核队列的决策卡 JSON；不存在则跳过")
+    final_stability.add_argument("--review-out", default="outputs/final/review_queue.json",
+                                 help="结合小分差与低共识的人工复核队列 JSON")
     return parser
 
 
@@ -170,6 +191,7 @@ def _cmd_final_train(args: argparse.Namespace) -> int:
 
 
 def _cmd_final_predict(args: argparse.Namespace) -> int:
+    from .selection_insights import build_selection_insights
     from .final_data import load_blind_groups
     from .final_pipeline import write_submission_csv
     from .preference_controls import parse_control_overrides, SelectionControls
@@ -205,16 +227,26 @@ def _cmd_final_predict(args: argparse.Namespace) -> int:
     details_path.write_text(
         json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8",
     )
+    insights = build_selection_insights(detailed, controls=controls)
+    insights_path = (Path(args.insights) if args.insights
+                     else Path(args.out).parent / "selection_insights.json")
+    insights_path.parent.mkdir(parents=True, exist_ok=True)
+    insights_path.write_text(
+        json.dumps(insights, ensure_ascii=False, indent=2), encoding="utf-8",
+    )
     print(f"已完成 {len(groups)} 组、{payload['candidates']} 张候选的排序，"
           f"特征与排序耗时 {elapsed:.2f} 秒")
     print(f"提交文件：{args.out}（已校验组数、编号完整性与唯一性）")
     print(f"逐图得分与贡献：{details_path}")
+    print(f"决策卡与翻转阈值：{insights_path}")
     print("可控选片设置：" + "，".join(
         f"{name}={controls.emphasis[name]:g}" for name in controls.emphasis
     ))
     for group in groups:
         top = detailed[group.name][0]
-        print(f"  {group.name}: {top['id']}  (score={top['score']:.3f})")
+        card = insights["groups"][group.name]
+        flag = "  [分差小，建议复核]" if card["review_by_margin"] else ""
+        print(f"  {group.name}: {top['id']}  (score={top['score']:.3f}){flag}")
     return 0
 
 
@@ -246,6 +278,57 @@ def _cmd_final_controls(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_final_stability(args: argparse.Namespace) -> int:
+    from .final_data import load_blind_groups, load_labelled_groups
+    from .final_pipeline import extract_labelled_features
+    from .preference_ranker import PairwiseLogisticRanker
+    from .selection_insights import build_review_queue
+    from .stability import jackknife_stability
+
+    print("读取训练场景、盲测候选与冻结模型……", flush=True)
+    training = extract_labelled_features(load_labelled_groups(args.train))
+    blind = load_blind_groups(args.data)
+    model = PairwiseLogisticRanker.load(args.model)
+    print(
+        f"逐一留出 {len(training.groups)} 个训练场景并重训，"
+        "再对每组盲测候选做首选投票……",
+        flush=True,
+    )
+    report = jackknife_stability(training, blind, model)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    summary = report["summary"]
+    print(
+        f"稳健性报告：{out}\n"
+        f"高共识(≥90%) {summary['high']} 组，中共识(≥75%) {summary['medium']} 组，"
+        f"低共识 {summary['low']} 组；完全一致 {summary['unanimous']}/{len(blind)} 组"
+    )
+    for group in blind:
+        item = report["groups"][group.name]
+        print(
+            f"  {group.name}: 默认首选 {item['base_top']}，"
+            f"重训支持 {item['base_top_support']}/{item['refits']}"
+            f"={item['base_top_frequency']:.0%} [{item['stability_level']}]"
+        )
+    insights_path = Path(args.insights)
+    if insights_path.is_file():
+        insights = json.loads(insights_path.read_text(encoding="utf-8"))
+        queue = build_review_queue(insights, report)
+        review_path = Path(args.review_out)
+        review_path.parent.mkdir(parents=True, exist_ok=True)
+        review_path.write_text(
+            json.dumps(queue, ensure_ascii=False, indent=2), encoding="utf-8",
+        )
+        names = "、".join(item["folder"] for item in queue["queue"])
+        print(
+            f"人工复核队列：{review_path}\n"
+            f"建议优先查看 {queue['summary']['review_groups']}/{queue['summary']['total_groups']} 组"
+            f"（分差小或重训共识未达高）：{names or '无'}"
+        )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -259,6 +342,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_final_predict(args)
     if args.command == "final-controls":
         return _cmd_final_controls(args)
+    if args.command == "final-stability":
+        return _cmd_final_stability(args)
     parser.error("unknown command")
     return 2
 
