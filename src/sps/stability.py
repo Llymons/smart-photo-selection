@@ -12,6 +12,7 @@ instead of -- the frozen default ranking.
 
 from __future__ import annotations
 
+import hashlib
 import math
 from collections import Counter
 from typing import TYPE_CHECKING, Any, Sequence
@@ -33,6 +34,19 @@ def _stability_level(frequency: float) -> str:
     if frequency >= 0.75:
         return "medium"
     return "low"
+
+
+def groups_fingerprint(groups: Sequence[SeriesGroup]) -> str:
+    """Stable identity of group names and their candidate IDs (not pixel hashes)."""
+    digest = hashlib.sha256()
+    for group in sorted(groups, key=lambda item: item.name):
+        digest.update(group.name.encode("utf-8"))
+        digest.update(b"\0")
+        for candidate_id in group.candidate_ids:
+            digest.update(candidate_id.encode("utf-8"))
+            digest.update(b"\0")
+        digest.update(b"\1")
+    return digest.hexdigest()
 
 
 def _blind_feature_matrices(
@@ -133,6 +147,7 @@ def jackknife_stability(
         "training_groups": [group.name for group in data.groups],
         "refits": n_groups,
         "blind_groups": len(blind_groups),
+        "blind_fingerprint": groups_fingerprint(blind_groups),
         "summary": {
             "high": high,
             "medium": medium,

@@ -1,0 +1,2056 @@
+{
+  "task": "within-scene aesthetic preference ranking",
+  "labelled_groups": [
+    "A01",
+    "A02",
+    "A03",
+    "A04",
+    "A05",
+    "A06",
+    "A07",
+    "A08",
+    "A09",
+    "A10",
+    "A11",
+    "A12",
+    "A13",
+    "A14",
+    "A15",
+    "A16",
+    "A17",
+    "A18",
+    "A19",
+    "A20"
+  ],
+  "labelled_images": 119,
+  "gt_positives": 20,
+  "labelled_negatives": 99,
+  "feature_count": 71,
+  "features": [
+    "log_aspect",
+    "log_aspect_sq",
+    "aspect_standardness",
+    "lum_mean",
+    "lum_std",
+    "lum_entropy",
+    "lum_dynamic_range",
+    "lum_shadow_fraction",
+    "lum_highlight_fraction",
+    "lum_clipped_fraction",
+    "lum_mean_offset",
+    "lum_std_local",
+    "lum_skew",
+    "sat_mean",
+    "sat_std",
+    "sat_high_fraction",
+    "sat_low_fraction",
+    "hue_entropy",
+    "colorfulness",
+    "color_rg_std",
+    "color_yb_std",
+    "color_rg_mean",
+    "color_yb_mean",
+    "chroma_red",
+    "chroma_green",
+    "chroma_blue",
+    "log_laplacian_var",
+    "log_tenengrad",
+    "gradient_mean",
+    "edge_density",
+    "log_highpass_std",
+    "high_frequency_abs",
+    "log_centre_laplacian_var",
+    "border_gradient_ratio",
+    "symmetry_lr",
+    "centre_lum_minus_surround",
+    "centre_sat_minus_surround",
+    "spectral_cx",
+    "spectral_cy",
+    "spectral_centre_offset_x",
+    "spectral_centre_offset_y",
+    "spectral_centre_distance",
+    "spectral_thirds_distance_x",
+    "spectral_thirds_distance_y",
+    "spectral_thirds_distance",
+    "spectral_lr_imbalance",
+    "spectral_tb_imbalance",
+    "spectral_border_mass",
+    "spectral_entropy",
+    "spectral_concentration",
+    "spectral_peak_mean",
+    "spectral_bbox_area",
+    "spectral_min_margin",
+    "spectral_border_touch_count",
+    "colour_sal_cx",
+    "colour_sal_cy",
+    "colour_sal_centre_offset_x",
+    "colour_sal_centre_offset_y",
+    "colour_sal_centre_distance",
+    "colour_sal_thirds_distance_x",
+    "colour_sal_thirds_distance_y",
+    "colour_sal_thirds_distance",
+    "colour_sal_lr_imbalance",
+    "colour_sal_tb_imbalance",
+    "colour_sal_border_mass",
+    "colour_sal_entropy",
+    "colour_sal_concentration",
+    "colour_sal_peak_mean",
+    "colour_sal_bbox_area",
+    "colour_sal_min_margin",
+    "colour_sal_border_touch_count"
+  ],
+  "model": {
+    "type": "pairwise_logistic_ranker",
+    "trainable_parameters": 71,
+    "learned_weights": 71,
+    "standardisation": "per-feature mean and population std from training groups",
+    "loss": "group-balanced pairwise logistic loss + 0.5*l2*||w||^2",
+    "optimizer": "damped Newton with Armijo backtracking",
+    "l2": 0.001,
+    "max_iter": 100,
+    "training": {
+      "groups": 20,
+      "pairs": 99,
+      "objective": 0.03420188384016628,
+      "gradient_norm": 5.803879376289293e-16,
+      "iterations": 10,
+      "converged": true,
+      "l2": 0.001
+    }
+  },
+  "random_baseline": {
+    "top1_accuracy": 0.21283910533910536,
+    "pairwise_accuracy": 0.5,
+    "mrr": 0.4514104201674548,
+    "mean_rank": 3.475
+  },
+  "weights_standardised": [
+    {
+      "feature": "symmetry_lr",
+      "weight": 2.535968479966988
+    },
+    {
+      "feature": "border_gradient_ratio",
+      "weight": -1.7280030382867095
+    },
+    {
+      "feature": "colour_sal_thirds_distance_y",
+      "weight": -1.500407033349799
+    },
+    {
+      "feature": "colour_sal_border_mass",
+      "weight": -1.4413694273141568
+    },
+    {
+      "feature": "spectral_thirds_distance_y",
+      "weight": 1.4300229609693973
+    },
+    {
+      "feature": "lum_highlight_fraction",
+      "weight": -1.355302186063781
+    },
+    {
+      "feature": "spectral_cy",
+      "weight": -1.304594545187502
+    },
+    {
+      "feature": "spectral_cx",
+      "weight": -1.2730545480291218
+    },
+    {
+      "feature": "log_laplacian_var",
+      "weight": 1.264186519303644
+    },
+    {
+      "feature": "sat_low_fraction",
+      "weight": 1.0667820067013016
+    },
+    {
+      "feature": "aspect_standardness",
+      "weight": -1.0299294978457876
+    },
+    {
+      "feature": "color_rg_std",
+      "weight": -1.0281777351590997
+    },
+    {
+      "feature": "centre_sat_minus_surround",
+      "weight": -1.0115422794311268
+    },
+    {
+      "feature": "lum_skew",
+      "weight": 0.9568892439296696
+    },
+    {
+      "feature": "colour_sal_thirds_distance_x",
+      "weight": 0.9561449132918971
+    },
+    {
+      "feature": "colour_sal_centre_offset_x",
+      "weight": -0.956144913291894
+    },
+    {
+      "feature": "spectral_bbox_area",
+      "weight": 0.8790531567484701
+    },
+    {
+      "feature": "colour_sal_tb_imbalance",
+      "weight": -0.8187929560022377
+    },
+    {
+      "feature": "hue_entropy",
+      "weight": -0.8077890770535319
+    },
+    {
+      "feature": "colour_sal_centre_offset_y",
+      "weight": 0.7876698545804132
+    },
+    {
+      "feature": "spectral_border_touch_count",
+      "weight": -0.7859751909423238
+    },
+    {
+      "feature": "spectral_thirds_distance_x",
+      "weight": 0.7634465705956348
+    },
+    {
+      "feature": "spectral_centre_offset_x",
+      "weight": -0.7619799150669877
+    },
+    {
+      "feature": "colour_sal_cx",
+      "weight": -0.7574431474730556
+    },
+    {
+      "feature": "high_frequency_abs",
+      "weight": 0.711087039424076
+    },
+    {
+      "feature": "chroma_red",
+      "weight": -0.6811562530650102
+    },
+    {
+      "feature": "log_highpass_std",
+      "weight": 0.6759294497242587
+    },
+    {
+      "feature": "spectral_thirds_distance",
+      "weight": 0.5816975653691425
+    },
+    {
+      "feature": "log_tenengrad",
+      "weight": 0.5537476099409164
+    },
+    {
+      "feature": "spectral_border_mass",
+      "weight": 0.54639886748782
+    },
+    {
+      "feature": "colour_sal_peak_mean",
+      "weight": -0.5370724587893198
+    },
+    {
+      "feature": "colour_sal_bbox_area",
+      "weight": 0.5273885199319803
+    },
+    {
+      "feature": "lum_mean",
+      "weight": -0.5205962961693108
+    },
+    {
+      "feature": "chroma_blue",
+      "weight": 0.4928612592964593
+    },
+    {
+      "feature": "colour_sal_concentration",
+      "weight": -0.48363662517363976
+    },
+    {
+      "feature": "colour_sal_border_touch_count",
+      "weight": -0.41014976608487874
+    },
+    {
+      "feature": "color_yb_mean",
+      "weight": -0.4101080928664996
+    },
+    {
+      "feature": "spectral_tb_imbalance",
+      "weight": 0.4045108603968328
+    },
+    {
+      "feature": "lum_clipped_fraction",
+      "weight": -0.3985252437816079
+    },
+    {
+      "feature": "color_rg_mean",
+      "weight": -0.3893579495254817
+    },
+    {
+      "feature": "log_aspect",
+      "weight": 0.3600574325972255
+    },
+    {
+      "feature": "colour_sal_lr_imbalance",
+      "weight": 0.34810472050319324
+    },
+    {
+      "feature": "colour_sal_entropy",
+      "weight": 0.3004379948067646
+    },
+    {
+      "feature": "spectral_centre_distance",
+      "weight": -0.2727989927872114
+    },
+    {
+      "feature": "colour_sal_cy",
+      "weight": 0.23959663843962226
+    },
+    {
+      "feature": "spectral_lr_imbalance",
+      "weight": -0.21692616002635126
+    },
+    {
+      "feature": "colour_sal_thirds_distance",
+      "weight": -0.2158172926673276
+    },
+    {
+      "feature": "spectral_concentration",
+      "weight": -0.2029962595092781
+    },
+    {
+      "feature": "spectral_centre_offset_y",
+      "weight": 0.1838947677736421
+    },
+    {
+      "feature": "lum_shadow_fraction",
+      "weight": 0.1663810470158232
+    },
+    {
+      "feature": "log_aspect_sq",
+      "weight": -0.16632216713379824
+    },
+    {
+      "feature": "spectral_entropy",
+      "weight": 0.1623172140586344
+    },
+    {
+      "feature": "colorfulness",
+      "weight": -0.15674248535074606
+    },
+    {
+      "feature": "centre_lum_minus_surround",
+      "weight": -0.1395688992374212
+    },
+    {
+      "feature": "colour_sal_centre_distance",
+      "weight": 0.13719969450436376
+    },
+    {
+      "feature": "lum_mean_offset",
+      "weight": -0.10270113468639942
+    },
+    {
+      "feature": "gradient_mean",
+      "weight": -0.10112909870919914
+    },
+    {
+      "feature": "lum_std_local",
+      "weight": 0.0841229852579155
+    },
+    {
+      "feature": "lum_std",
+      "weight": 0.0837642916042491
+    },
+    {
+      "feature": "sat_std",
+      "weight": 0.07210568239501826
+    },
+    {
+      "feature": "lum_dynamic_range",
+      "weight": 0.07119049519901852
+    },
+    {
+      "feature": "color_yb_std",
+      "weight": -0.06733957997895154
+    },
+    {
+      "feature": "colour_sal_min_margin",
+      "weight": -0.061079320452929325
+    },
+    {
+      "feature": "lum_entropy",
+      "weight": -0.047649430207348076
+    },
+    {
+      "feature": "sat_high_fraction",
+      "weight": -0.044809057387726836
+    },
+    {
+      "feature": "spectral_peak_mean",
+      "weight": 0.03545950708381526
+    },
+    {
+      "feature": "edge_density",
+      "weight": -0.026240922289052837
+    },
+    {
+      "feature": "chroma_green",
+      "weight": -0.02342759065459824
+    },
+    {
+      "feature": "log_centre_laplacian_var",
+      "weight": 0.009451546329539802
+    },
+    {
+      "feature": "sat_mean",
+      "weight": 0.009344343490546508
+    },
+    {
+      "feature": "spectral_min_margin",
+      "weight": 0.0
+    }
+  ],
+  "leave_one_group_out": {
+    "protocol": "leave-one-group-out",
+    "l2": 0.001,
+    "summary": {
+      "groups": 20,
+      "pairs": 99,
+      "wins": 87,
+      "ties": 0,
+      "top1_correct": 15,
+      "top1_accuracy": 0.75,
+      "pairwise_accuracy": 0.8787878787878788,
+      "mrr": 0.8366666666666667,
+      "mean_rank": 1.6,
+      "gt_ranks": [
+        1,
+        5,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        3,
+        1,
+        1,
+        1,
+        2,
+        1,
+        5,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "per_group": [
+      {
+        "folder": "A01",
+        "gt_score": 17.435286844488857,
+        "negative_scores": [
+          7.819170435299606,
+          4.205403462003067,
+          10.695550005695058,
+          10.559854063433898,
+          9.780681595891807,
+          4.301295417852725
+        ],
+        "predicted_order": [
+          "05",
+          "06",
+          "07",
+          "03",
+          "08",
+          "04"
+        ],
+        "gt_rank": 1,
+        "reciprocal_rank": 1.0,
+        "wins": 6,
+        "ties": 0,
+        "pairs": 6,
+        "top1": true
+      },
+      {
+        "folder": "A02",
+        "gt_score": -2.6448526964536008,
+        "negative_scores": [
+          2.2842632345239284,
+          1.4593341674618503,
+          0.19798236396212643,
+          -1.7514183360244089
+        ],
+        "predicted_order": [
+          "04",
+          "06",
+          "08",
+          "10"
+        ],
+        "gt_rank": 5,
+        "reciprocal_rank": 0.2,
+        "wins": 0,
+        "ties": 0,
+        "pairs": 4,
+        "top1": false
+      },
+      {
+        "folder": "A03",
+        "gt_score": 5.453698029503764,
+        "negative_scores": [
+          7.019296235900169
+        ],
+        "predicted_order": [
+          "04"
+        ],
+        "gt_rank": 2,
+        "reciprocal_rank": 0.5,
+        "wins": 0,
+        "ties": 0,
+        "pairs": 1,
+        "top1": false
+      },
+      {
+        "folder": "A04",
+        "gt_score": -0.30675249997284887,
+        "negative_scores": [
+          -0.9171482373584458,
+          -4.3709822879414695,
+          -5.0573554915516485,
+          -1.1796537829592297,
+          -0.6132501875313615,
+          -6.571459753432692
+        ],
+        "predicted_order": [
+          "09",
+          "01",
+          "08",
+          "06",
+          "07",
+          "10"
+        ],
+        "gt_rank": 1,
+        "reciprocal_rank": 1.0,
+        "wins": 6,
+        "ties": 0,
+        "pairs": 6,
+        "top1": true
+      },
+      {
+        "folder": "A05",
+        "gt_score": -0.6521888762104291,
+        "negative_scores": [
+          -6.043538110023717,
+          -5.810677153741987,
+          -3.2379934679291855,
+          -5.013814769539728,
+          -4.8958582099588,
+          -1.627261496363268
+        ],
+        "predicted_order": [
+          "10",
+          "06",
+          "08",
+          "07",
+          "04",
+          "01"
+        ],
+        "gt_rank": 1,
+        "reciprocal_rank": 1.0,
+        "wins": 6,
+        "ties": 0,
+        "pairs": 6,
+        "top1": true
+      },
+      {
+        "folder": "A06",
+        "gt_score": 1.1475616800583865,
+        "negative_scores": [
+          1.1204847436959497,
+          -2.941521593666052,
+          -3.5764676636127932,
+          -2.964491094245855,
+          -3.5803001188761554
+        ],
+        "predicted_order": [
+          "01",
+          "02",
+          "09",
+          "07",
+          "10"
+        ],
+        "gt_rank": 1,
+        "reciprocal_rank": 1.0,
+        "wins": 5,
+        "ties": 0,
+        "pairs": 5,
+        "top1": true
+      },
+      {
+        "folder": "A07",
+        "gt_score": 6.595144971544201,
+        "negative_scores": [
+          -0.2884407897166995,
+          1.792900838927964,
+          2.1390036011482763,
+          3.917943734994286,
+          6.227817247112759,
+          0.279766081788853,
+          -0.35927311282160485,
+          6.429020626086794
+        ],
+        "predicted_order": [
+          "10",
+          "05",
+          "04",
+          "03",
+          "02",
+          "06",
+          "01",
+          "08"
+        ],
+        "gt_rank": 1,
+        "reciprocal_rank": 1.0,
+        "wins": 8,
+        "ties": 0,
+        "pairs": 8,
+        "top1": true
+      },
+      {
+        "folder": "A08",
+        "gt_score": -1.1579080532026953,
+        "negative_scores": [
+          -15.880938083393037,
+          -5.505715271422302,
+          -7.126939055770807,
+          -1.7752016905815307
+        ],
+        "predicted_order": [
+          "10",
+          "03",
+          "05",
+          "02"
+        ],
+        "gt_rank": 1,
+        "reciprocal_rank": 1.0,
+        "wins": 4,
+        "ties": 0,
+        "pairs": 4,
+        "top1": true
+      },
+      {
+        "folder": "A09",
+        "gt_score": 0.14621086895515834,
+        "negative_scores": [
+          5.434694144677993,
+          11.28713430499912
+        ],
+        "predicted_order": [
+          "02",
+          "01"
+        ],
+        "gt_rank": 3,
+        "reciprocal_rank": 0.3333333333333333,
+        "wins": 0,
+        "ties": 0,
+        "pairs": 2,
+        "top1": false
+      },
+      {
+        "folder": "A10",
+        "gt_score": 15.65795824432521,
+        "negative_scores": [
+          7.090336396481036,
+          8.35574683742039,
+          4.010146681827609,
+          7.45479189151578,
+          8.277488564999347,
+          7.011807913286398,
+          7.1235735699619775,
+          9.769044706756024
+        ],
+        "predicted_order": [
+          "10",
+          "03",
+          "07",
+          "05",
+          "09",
+          "02",
+          "08",
+          "04"
+        ],
+        "gt_rank": 1,
+        "reciprocal_rank": 1.0,
+        "wins": 8,
+        "ties": 0,
+        "pairs": 8,
+        "top1": true
+      },
+      {
+        "folder": "A11",
+        "gt_score": 15.182108511206053,
+        "negative_scores": [
+          -2.6470942467342593,
+          12.402730726411122,
+          11.18645416977358,
+          5.1806723492922115,
+          6.666194613307265
+        ],
+        "predicted_order": [
+          "02",
+          "03",
+          "05",
+          "04",
+          "01"
+        ],
+        "gt_rank": 1,
+        "reciprocal_rank": 1.0,
+        "wins": 5,
+        "ties": 0,
+        "pairs": 5,
+        "top1": true
+      },
+      {
+        "folder": "A12",
+        "gt_score": 9.297493668879559,
+        "negative_scores": [
+          8.376290997452724,
+          3.3954217113407568,
+          6.340522773597492
+        ],
+        "predicted_order": [
+          "02",
+          "10",
+          "08"
+        ],
+        "gt_rank": 1,
+        "reciprocal_rank": 1.0,
+        "wins": 3,
+        "ties": 0,
+        "pairs": 3,
+        "top1": true
+      },
+      {
+        "folder": "A13",
+        "gt_score": 7.953750945052176,
+        "negative_scores": [
+          3.1075169196078343,
+          6.425558352979509,
+          5.139481698895122,
+          7.740000709111585,
+          7.385443900994787,
+          7.33620250705688,
+          4.655676719685233,
+          15.36395725172661
+        ],
+        "predicted_order": [
+          "10",
+          "05",
+          "06",
+          "07",
+          "02",
+          "04",
+          "08",
+          "01"
+        ],
+        "gt_rank": 2,
+        "reciprocal_rank": 0.5,
+        "wins": 7,
+        "ties": 0,
+        "pairs": 8,
+        "top1": false
+      },
+      {
+        "folder": "A14",
+        "gt_score": 12.53112009774694,
+        "negative_scores": [
+          -0.824053184901031,
+          -1.7832323557145466,
+          1.9159810629489702
+        ],
+        "predicted_order": [
+          "07",
+          "01",
+          "02"
+        ],
+        "gt_rank": 1,
+        "reciprocal_rank": 1.0,
+        "wins": 3,
+        "ties": 0,
+        "pairs": 3,
+        "top1": true
+      },
+      {
+        "folder": "A15",
+        "gt_score": -1.8039604113386614,
+        "negative_scores": [
+          -5.587932552952574,
+          -1.0194001311893892,
+          -1.2219082030955146,
+          -0.03489469329276307,
+          -1.9680100891173442,
+          -7.5177885095434105,
+          -1.6603660998747005,
+          -10.6436041472418,
+          -2.025469162275611,
+          -5.281717822362374
+        ],
+        "predicted_order": [
+          "04",
+          "02",
+          "03",
+          "07",
+          "05",
+          "09",
+          "10",
+          "01",
+          "06",
+          "08"
+        ],
+        "gt_rank": 5,
+        "reciprocal_rank": 0.2,
+        "wins": 6,
+        "ties": 0,
+        "pairs": 10,
+        "top1": false
+      },
+      {
+        "folder": "A16",
+        "gt_score": 5.874894365461363,
+        "negative_scores": [
+          -2.095762746488292,
+          -0.09826357674344913
+        ],
+        "predicted_order": [
+          "08",
+          "04"
+        ],
+        "gt_rank": 1,
+        "reciprocal_rank": 1.0,
+        "wins": 2,
+        "ties": 0,
+        "pairs": 2,
+        "top1": true
+      },
+      {
+        "folder": "A17",
+        "gt_score": -4.143908383399588,
+        "negative_scores": [
+          -24.01759951113674,
+          -13.444655278786337,
+          -26.051400517423104,
+          -8.866375420494071,
+          -23.226260904449248,
+          -19.340077297793325,
+          -33.8574044345058,
+          -11.892903206840614
+        ],
+        "predicted_order": [
+          "06",
+          "10",
+          "03",
+          "08",
+          "07",
+          "02",
+          "05",
+          "09"
+        ],
+        "gt_rank": 1,
+        "reciprocal_rank": 1.0,
+        "wins": 8,
+        "ties": 0,
+        "pairs": 8,
+        "top1": true
+      },
+      {
+        "folder": "A18",
+        "gt_score": -2.636361201136758,
+        "negative_scores": [
+          -13.746786006973018
+        ],
+        "predicted_order": [
+          "04"
+        ],
+        "gt_rank": 1,
+        "reciprocal_rank": 1.0,
+        "wins": 1,
+        "ties": 0,
+        "pairs": 1,
+        "top1": true
+      },
+      {
+        "folder": "A19",
+        "gt_score": -0.7868470661803608,
+        "negative_scores": [
+          -4.47081130795952,
+          -2.291625520217769,
+          -6.111824234612145
+        ],
+        "predicted_order": [
+          "04",
+          "03",
+          "08"
+        ],
+        "gt_rank": 1,
+        "reciprocal_rank": 1.0,
+        "wins": 3,
+        "ties": 0,
+        "pairs": 3,
+        "top1": true
+      },
+      {
+        "folder": "A20",
+        "gt_score": 1.69533402866387,
+        "negative_scores": [
+          0.8973622613472187,
+          -3.9586297718770607,
+          -5.244960886608889,
+          -7.524000914795665,
+          -4.410872372375375,
+          0.10600017452474376
+        ],
+        "predicted_order": [
+          "02",
+          "10",
+          "04",
+          "08",
+          "06",
+          "07"
+        ],
+        "gt_rank": 1,
+        "reciprocal_rank": 1.0,
+        "wins": 6,
+        "ties": 0,
+        "pairs": 6,
+        "top1": true
+      }
+    ]
+  },
+  "repeated_group_cv": {
+    "protocol": "repeated-group-k-fold",
+    "l2": 0.001,
+    "n_splits": 5,
+    "n_repeats": 20,
+    "seed": 20261220,
+    "summary": {
+      "top1_accuracy_mean": 0.58,
+      "top1_accuracy_std": 0.09137833441248532,
+      "pairwise_accuracy_mean": 0.8257575757575758,
+      "pairwise_accuracy_std": 0.03526323243375996,
+      "mrr_mean": 0.7392559523809525,
+      "mrr_std": 0.05093276595908208,
+      "mean_rank_mean": 1.8625,
+      "mean_rank_std": 0.17455300054711176,
+      "top1_accuracy_min": 0.4,
+      "top1_accuracy_max": 0.75,
+      "pairwise_correct_sum": 1635,
+      "pairwise_ties_sum": 0,
+      "pairs_total": 1980
+    },
+    "per_repeat": [
+      {
+        "groups": 20,
+        "pairs": 99,
+        "wins": 85,
+        "ties": 0,
+        "top1_correct": 13,
+        "top1_accuracy": 0.65,
+        "pairwise_accuracy": 0.8585858585858586,
+        "mrr": 0.7808333333333333,
+        "mean_rank": 1.7,
+        "gt_ranks": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          3,
+          2,
+          3,
+          4,
+          1,
+          1,
+          1,
+          5
+        ]
+      },
+      {
+        "groups": 20,
+        "pairs": 99,
+        "wins": 77,
+        "ties": 0,
+        "top1_correct": 8,
+        "top1_accuracy": 0.4,
+        "pairwise_accuracy": 0.7777777777777778,
+        "mrr": 0.6446428571428571,
+        "mean_rank": 2.1,
+        "gt_ranks": [
+          2,
+          2,
+          1,
+          7,
+          1,
+          2,
+          3,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2,
+          3,
+          3,
+          4
+        ]
+      },
+      {
+        "groups": 20,
+        "pairs": 99,
+        "wins": 80,
+        "ties": 0,
+        "top1_correct": 10,
+        "top1_accuracy": 0.5,
+        "pairwise_accuracy": 0.8080808080808081,
+        "mrr": 0.6991666666666667,
+        "mean_rank": 1.95,
+        "gt_ranks": [
+          1,
+          3,
+          5,
+          1,
+          1,
+          2,
+          2,
+          5,
+          1,
+          1,
+          1,
+          2,
+          4,
+          1,
+          1,
+          2,
+          1,
+          2,
+          2,
+          1
+        ]
+      },
+      {
+        "groups": 20,
+        "pairs": 99,
+        "wins": 86,
+        "ties": 0,
+        "top1_correct": 13,
+        "top1_accuracy": 0.65,
+        "pairwise_accuracy": 0.8686868686868687,
+        "mrr": 0.7891666666666667,
+        "mean_rank": 1.65,
+        "gt_ranks": [
+          2,
+          1,
+          1,
+          1,
+          2,
+          1,
+          1,
+          5,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          1,
+          1,
+          2,
+          4,
+          3,
+          1
+        ]
+      },
+      {
+        "groups": 20,
+        "pairs": 99,
+        "wins": 81,
+        "ties": 0,
+        "top1_correct": 11,
+        "top1_accuracy": 0.55,
+        "pairwise_accuracy": 0.8181818181818182,
+        "mrr": 0.7241666666666666,
+        "mean_rank": 1.9,
+        "gt_ranks": [
+          3,
+          5,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          4,
+          2,
+          1,
+          1,
+          2,
+          2,
+          2,
+          1,
+          1,
+          2,
+          1,
+          5
+        ]
+      },
+      {
+        "groups": 20,
+        "pairs": 99,
+        "wins": 80,
+        "ties": 0,
+        "top1_correct": 11,
+        "top1_accuracy": 0.55,
+        "pairwise_accuracy": 0.8080808080808081,
+        "mrr": 0.7216666666666667,
+        "mean_rank": 1.95,
+        "gt_ranks": [
+          1,
+          1,
+          1,
+          1,
+          3,
+          1,
+          2,
+          1,
+          2,
+          5,
+          1,
+          5,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          5,
+          1
+        ]
+      },
+      {
+        "groups": 20,
+        "pairs": 99,
+        "wins": 83,
+        "ties": 0,
+        "top1_correct": 11,
+        "top1_accuracy": 0.55,
+        "pairwise_accuracy": 0.8383838383838383,
+        "mrr": 0.7308333333333333,
+        "mean_rank": 1.8,
+        "gt_ranks": [
+          1,
+          1,
+          1,
+          1,
+          3,
+          2,
+          1,
+          2,
+          5,
+          2,
+          4,
+          3,
+          2,
+          1,
+          1,
+          2,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "groups": 20,
+        "pairs": 99,
+        "wins": 79,
+        "ties": 0,
+        "top1_correct": 10,
+        "top1_accuracy": 0.5,
+        "pairwise_accuracy": 0.797979797979798,
+        "mrr": 0.6975,
+        "mean_rank": 2.0,
+        "gt_ranks": [
+          2,
+          2,
+          1,
+          1,
+          5,
+          1,
+          2,
+          2,
+          1,
+          4,
+          1,
+          1,
+          2,
+          1,
+          6,
+          2,
+          1,
+          1,
+          1,
+          3
+        ]
+      },
+      {
+        "groups": 20,
+        "pairs": 99,
+        "wins": 85,
+        "ties": 0,
+        "top1_correct": 15,
+        "top1_accuracy": 0.75,
+        "pairwise_accuracy": 0.8585858585858586,
+        "mrr": 0.8241666666666667,
+        "mean_rank": 1.7,
+        "gt_ranks": [
+          1,
+          1,
+          1,
+          1,
+          5,
+          1,
+          1,
+          1,
+          1,
+          2,
+          3,
+          4,
+          1,
+          5,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "groups": 20,
+        "pairs": 99,
+        "wins": 78,
+        "ties": 0,
+        "top1_correct": 11,
+        "top1_accuracy": 0.55,
+        "pairwise_accuracy": 0.7878787878787878,
+        "mrr": 0.7033333333333334,
+        "mean_rank": 2.05,
+        "gt_ranks": [
+          1,
+          1,
+          4,
+          1,
+          1,
+          1,
+          5,
+          4,
+          2,
+          2,
+          3,
+          1,
+          1,
+          2,
+          1,
+          3,
+          1,
+          1,
+          1,
+          5
+        ]
+      },
+      {
+        "groups": 20,
+        "pairs": 99,
+        "wins": 84,
+        "ties": 0,
+        "top1_correct": 12,
+        "top1_accuracy": 0.6,
+        "pairwise_accuracy": 0.8484848484848485,
+        "mrr": 0.7558333333333334,
+        "mean_rank": 1.75,
+        "gt_ranks": [
+          3,
+          5,
+          1,
+          2,
+          1,
+          3,
+          1,
+          1,
+          2,
+          4,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2
+        ]
+      },
+      {
+        "groups": 20,
+        "pairs": 99,
+        "wins": 84,
+        "ties": 0,
+        "top1_correct": 13,
+        "top1_accuracy": 0.65,
+        "pairwise_accuracy": 0.8484848484848485,
+        "mrr": 0.7791666666666666,
+        "mean_rank": 1.75,
+        "gt_ranks": [
+          1,
+          6,
+          2,
+          3,
+          3,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          1,
+          1,
+          4,
+          1,
+          1,
+          1,
+          1,
+          2
+        ]
+      },
+      {
+        "groups": 20,
+        "pairs": 99,
+        "wins": 76,
+        "ties": 0,
+        "top1_correct": 8,
+        "top1_accuracy": 0.4,
+        "pairwise_accuracy": 0.7676767676767676,
+        "mrr": 0.6421428571428572,
+        "mean_rank": 2.15,
+        "gt_ranks": [
+          2,
+          1,
+          2,
+          1,
+          2,
+          5,
+          2,
+          1,
+          3,
+          1,
+          1,
+          2,
+          2,
+          1,
+          7,
+          2,
+          3,
+          3,
+          1,
+          1
+        ]
+      },
+      {
+        "groups": 20,
+        "pairs": 99,
+        "wins": 88,
+        "ties": 0,
+        "top1_correct": 14,
+        "top1_accuracy": 0.7,
+        "pairwise_accuracy": 0.8888888888888888,
+        "mrr": 0.8125,
+        "mean_rank": 1.55,
+        "gt_ranks": [
+          2,
+          3,
+          1,
+          4,
+          2,
+          3,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          3,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "groups": 20,
+        "pairs": 99,
+        "wins": 84,
+        "ties": 0,
+        "top1_correct": 12,
+        "top1_accuracy": 0.6,
+        "pairwise_accuracy": 0.8484848484848485,
+        "mrr": 0.7558333333333334,
+        "mean_rank": 1.75,
+        "gt_ranks": [
+          5,
+          1,
+          2,
+          1,
+          4,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          3,
+          3,
+          1,
+          2,
+          2,
+          1,
+          2
+        ]
+      },
+      {
+        "groups": 20,
+        "pairs": 99,
+        "wins": 77,
+        "ties": 0,
+        "top1_correct": 10,
+        "top1_accuracy": 0.5,
+        "pairwise_accuracy": 0.7777777777777778,
+        "mrr": 0.6866666666666665,
+        "mean_rank": 2.1,
+        "gt_ranks": [
+          1,
+          3,
+          2,
+          1,
+          3,
+          1,
+          6,
+          2,
+          1,
+          1,
+          2,
+          1,
+          1,
+          2,
+          5,
+          2,
+          1,
+          5,
+          1,
+          1
+        ]
+      },
+      {
+        "groups": 20,
+        "pairs": 99,
+        "wins": 82,
+        "ties": 0,
+        "top1_correct": 12,
+        "top1_accuracy": 0.6,
+        "pairwise_accuracy": 0.8282828282828283,
+        "mrr": 0.7491666666666666,
+        "mean_rank": 1.85,
+        "gt_ranks": [
+          2,
+          1,
+          5,
+          1,
+          3,
+          2,
+          1,
+          1,
+          1,
+          1,
+          2,
+          1,
+          4,
+          1,
+          1,
+          1,
+          1,
+          5,
+          2,
+          1
+        ]
+      },
+      {
+        "groups": 20,
+        "pairs": 99,
+        "wins": 83,
+        "ties": 0,
+        "top1_correct": 14,
+        "top1_accuracy": 0.7,
+        "pairwise_accuracy": 0.8383838383838383,
+        "mrr": 0.7966666666666666,
+        "mean_rank": 1.8,
+        "gt_ranks": [
+          1,
+          5,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          5,
+          2,
+          1,
+          5,
+          3,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "groups": 20,
+        "pairs": 99,
+        "wins": 86,
+        "ties": 0,
+        "top1_correct": 13,
+        "top1_accuracy": 0.65,
+        "pairwise_accuracy": 0.8686868686868687,
+        "mrr": 0.785,
+        "mean_rank": 1.65,
+        "gt_ranks": [
+          3,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          1,
+          1,
+          1,
+          5,
+          1,
+          1,
+          2,
+          1,
+          3,
+          2,
+          3
+        ]
+      },
+      {
+        "groups": 20,
+        "pairs": 99,
+        "wins": 77,
+        "ties": 0,
+        "top1_correct": 11,
+        "top1_accuracy": 0.55,
+        "pairwise_accuracy": 0.7777777777777778,
+        "mrr": 0.7066666666666667,
+        "mean_rank": 2.1,
+        "gt_ranks": [
+          5,
+          5,
+          2,
+          5,
+          1,
+          1,
+          1,
+          5,
+          2,
+          1,
+          1,
+          2,
+          1,
+          1,
+          3,
+          1,
+          1,
+          1,
+          2,
+          1
+        ]
+      }
+    ],
+    "gt_ranks_by_repeat": [
+      [
+        1,
+        3,
+        2,
+        1,
+        1,
+        1,
+        2,
+        1,
+        3,
+        1,
+        1,
+        1,
+        4,
+        1,
+        5,
+        1,
+        1,
+        1,
+        2,
+        1
+      ],
+      [
+        2,
+        3,
+        2,
+        2,
+        1,
+        2,
+        3,
+        2,
+        3,
+        1,
+        1,
+        1,
+        4,
+        1,
+        7,
+        1,
+        1,
+        1,
+        2,
+        2
+      ],
+      [
+        1,
+        5,
+        2,
+        2,
+        1,
+        2,
+        2,
+        2,
+        3,
+        1,
+        1,
+        1,
+        4,
+        1,
+        5,
+        1,
+        1,
+        1,
+        1,
+        2
+      ],
+      [
+        1,
+        5,
+        2,
+        1,
+        2,
+        1,
+        2,
+        1,
+        3,
+        1,
+        1,
+        1,
+        2,
+        1,
+        4,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        5,
+        2,
+        2,
+        2,
+        1,
+        2,
+        1,
+        3,
+        1,
+        1,
+        1,
+        4,
+        1,
+        5,
+        1,
+        1,
+        1,
+        1,
+        2
+      ],
+      [
+        1,
+        5,
+        2,
+        1,
+        1,
+        2,
+        1,
+        2,
+        3,
+        1,
+        1,
+        1,
+        5,
+        1,
+        5,
+        1,
+        1,
+        1,
+        2,
+        2
+      ],
+      [
+        1,
+        5,
+        2,
+        1,
+        2,
+        1,
+        2,
+        2,
+        3,
+        1,
+        1,
+        1,
+        3,
+        1,
+        4,
+        1,
+        1,
+        1,
+        2,
+        1
+      ],
+      [
+        1,
+        4,
+        2,
+        2,
+        1,
+        2,
+        2,
+        2,
+        3,
+        1,
+        1,
+        1,
+        5,
+        1,
+        6,
+        1,
+        1,
+        1,
+        2,
+        1
+      ],
+      [
+        1,
+        5,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        3,
+        1,
+        1,
+        1,
+        4,
+        1,
+        5,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        5,
+        2,
+        1,
+        1,
+        4,
+        3,
+        2,
+        3,
+        1,
+        2,
+        1,
+        5,
+        1,
+        4,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        5,
+        2,
+        1,
+        1,
+        2,
+        3,
+        2,
+        3,
+        1,
+        1,
+        1,
+        2,
+        1,
+        4,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        4,
+        2,
+        3,
+        1,
+        1,
+        2,
+        1,
+        3,
+        1,
+        1,
+        1,
+        2,
+        1,
+        6,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        2,
+        3,
+        2,
+        2,
+        1,
+        2,
+        3,
+        2,
+        3,
+        1,
+        2,
+        1,
+        5,
+        1,
+        7,
+        1,
+        1,
+        1,
+        2,
+        1
+      ],
+      [
+        1,
+        3,
+        2,
+        1,
+        1,
+        1,
+        2,
+        1,
+        3,
+        1,
+        1,
+        1,
+        3,
+        1,
+        4,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        3,
+        2,
+        1,
+        1,
+        1,
+        2,
+        2,
+        3,
+        1,
+        1,
+        1,
+        4,
+        1,
+        5,
+        1,
+        1,
+        1,
+        1,
+        2
+      ],
+      [
+        1,
+        5,
+        2,
+        1,
+        2,
+        1,
+        3,
+        2,
+        3,
+        1,
+        1,
+        1,
+        5,
+        1,
+        6,
+        1,
+        1,
+        1,
+        2,
+        2
+      ],
+      [
+        1,
+        5,
+        2,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3,
+        1,
+        1,
+        1,
+        5,
+        1,
+        4,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        5,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        3,
+        1,
+        1,
+        1,
+        5,
+        1,
+        5,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        3,
+        2,
+        1,
+        1,
+        2,
+        2,
+        1,
+        3,
+        1,
+        1,
+        1,
+        3,
+        1,
+        5,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        5,
+        2,
+        1,
+        1,
+        5,
+        2,
+        2,
+        3,
+        1,
+        1,
+        1,
+        5,
+        1,
+        5,
+        1,
+        1,
+        1,
+        2,
+        1
+      ]
+    ]
+  }
+}

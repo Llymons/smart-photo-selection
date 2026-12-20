@@ -102,6 +102,17 @@ def load_blind_groups(root: str | Path) -> list[SeriesGroup]:
             candidates=candidates,
         ))
     if not groups:
+        # Convenience for the desktop GUI: a user may choose one concrete photo
+        # group directory instead of its parent dataset directory.
+        candidates = _candidate_files(Path(root))
+        if candidates:
+            groups.append(SeriesGroup(
+                name=Path(root).resolve().name,
+                directory=Path(root),
+                ground_truth=None,
+                candidates=candidates,
+            ))
+    if not groups:
         raise ValueError(f"No unlabelled groups found under {root}")
     return groups
 

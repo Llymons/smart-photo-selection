@@ -1,0 +1,921 @@
+{
+  "method": "leave-one-training-scene-out refit consensus (deterministic jackknife)",
+  "base_model": {
+    "l2": 0.001,
+    "feature_count": 71
+  },
+  "training_groups": [
+    "A01",
+    "A02",
+    "A03",
+    "A04",
+    "A05",
+    "A06",
+    "A07",
+    "A08",
+    "A09",
+    "A10",
+    "A11",
+    "A12",
+    "A13",
+    "A14",
+    "A15",
+    "A16",
+    "A17",
+    "A18",
+    "A19",
+    "A20"
+  ],
+  "refits": 20,
+  "blind_groups": 20,
+  "blind_fingerprint": "ce4e9dc1ccab592576b53ad82757ecef27739c1589939a75694b9d53d3d04f9c",
+  "summary": {
+    "high": 14,
+    "medium": 5,
+    "low": 1,
+    "unanimous": 6,
+    "mean_base_top_frequency": 0.9149999999999998,
+    "levels": {
+      "high": ">= 0.90",
+      "medium": ">= 0.75",
+      "low": "< 0.75"
+    }
+  },
+  "caveat": "Refit agreement measures sensitivity to the labelled training scenes; it is not a calibrated probability that the blind top-1 is correct.",
+  "groups": {
+    "B01": {
+      "base_top": "04",
+      "consensus_top": "04",
+      "base_top_support": 20,
+      "refits": 20,
+      "base_top_frequency": 1.0,
+      "stability_level": "high",
+      "unanimous": true,
+      "vote_counts": {
+        "04": 20
+      },
+      "vote_frequencies": {
+        "04": 1.0
+      },
+      "runner_up_consensus": null,
+      "normalised_vote_entropy": -0.0
+    },
+    "B02": {
+      "base_top": "10",
+      "consensus_top": "10",
+      "base_top_support": 20,
+      "refits": 20,
+      "base_top_frequency": 1.0,
+      "stability_level": "high",
+      "unanimous": true,
+      "vote_counts": {
+        "10": 20
+      },
+      "vote_frequencies": {
+        "10": 1.0
+      },
+      "runner_up_consensus": null,
+      "normalised_vote_entropy": -0.0
+    },
+    "B03": {
+      "base_top": "01",
+      "consensus_top": "01",
+      "base_top_support": 16,
+      "refits": 20,
+      "base_top_frequency": 0.8,
+      "stability_level": "medium",
+      "unanimous": false,
+      "vote_counts": {
+        "01": 16,
+        "04": 3,
+        "02": 1
+      },
+      "vote_frequencies": {
+        "01": 0.8,
+        "04": 0.15,
+        "02": 0.05
+      },
+      "runner_up_consensus": "04",
+      "normalised_vote_entropy": 0.44209185988959443
+    },
+    "B04": {
+      "base_top": "07",
+      "consensus_top": "07",
+      "base_top_support": 16,
+      "refits": 20,
+      "base_top_frequency": 0.8,
+      "stability_level": "medium",
+      "unanimous": false,
+      "vote_counts": {
+        "07": 16,
+        "06": 4
+      },
+      "vote_frequencies": {
+        "07": 0.8,
+        "06": 0.2
+      },
+      "runner_up_consensus": "06",
+      "normalised_vote_entropy": 0.24064269829578747
+    },
+    "B05": {
+      "base_top": "02",
+      "consensus_top": "02",
+      "base_top_support": 19,
+      "refits": 20,
+      "base_top_frequency": 0.95,
+      "stability_level": "high",
+      "unanimous": false,
+      "vote_counts": {
+        "02": 19,
+        "01": 1
+      },
+      "vote_frequencies": {
+        "02": 0.95,
+        "01": 0.05
+      },
+      "runner_up_consensus": "01",
+      "normalised_vote_entropy": 0.2863969571159562
+    },
+    "B06": {
+      "base_top": "03",
+      "consensus_top": "03",
+      "base_top_support": 20,
+      "refits": 20,
+      "base_top_frequency": 1.0,
+      "stability_level": "high",
+      "unanimous": true,
+      "vote_counts": {
+        "03": 20
+      },
+      "vote_frequencies": {
+        "03": 1.0
+      },
+      "runner_up_consensus": null,
+      "normalised_vote_entropy": -0.0
+    },
+    "B07": {
+      "base_top": "02",
+      "consensus_top": "02",
+      "base_top_support": 19,
+      "refits": 20,
+      "base_top_frequency": 0.95,
+      "stability_level": "high",
+      "unanimous": false,
+      "vote_counts": {
+        "02": 19,
+        "03": 1
+      },
+      "vote_frequencies": {
+        "02": 0.95,
+        "03": 0.05
+      },
+      "runner_up_consensus": "03",
+      "normalised_vote_entropy": 0.18069636157678548
+    },
+    "B08": {
+      "base_top": "02",
+      "consensus_top": "02",
+      "base_top_support": 19,
+      "refits": 20,
+      "base_top_frequency": 0.95,
+      "stability_level": "high",
+      "unanimous": false,
+      "vote_counts": {
+        "02": 19,
+        "07": 1
+      },
+      "vote_frequencies": {
+        "02": 0.95,
+        "07": 0.05
+      },
+      "runner_up_consensus": "07",
+      "normalised_vote_entropy": 0.09034818078839274
+    },
+    "B09": {
+      "base_top": "08",
+      "consensus_top": "08",
+      "base_top_support": 19,
+      "refits": 20,
+      "base_top_frequency": 0.95,
+      "stability_level": "high",
+      "unanimous": false,
+      "vote_counts": {
+        "08": 19,
+        "05": 1
+      },
+      "vote_frequencies": {
+        "08": 0.95,
+        "05": 0.05
+      },
+      "runner_up_consensus": "05",
+      "normalised_vote_entropy": 0.0954656523719854
+    },
+    "B10": {
+      "base_top": "08",
+      "consensus_top": "08",
+      "base_top_support": 17,
+      "refits": 20,
+      "base_top_frequency": 0.85,
+      "stability_level": "medium",
+      "unanimous": false,
+      "vote_counts": {
+        "08": 17,
+        "04": 3
+      },
+      "vote_frequencies": {
+        "08": 0.85,
+        "04": 0.15
+      },
+      "runner_up_consensus": "04",
+      "normalised_vote_entropy": 0.18358022428449897
+    },
+    "B11": {
+      "base_top": "01",
+      "consensus_top": "01",
+      "base_top_support": 20,
+      "refits": 20,
+      "base_top_frequency": 1.0,
+      "stability_level": "high",
+      "unanimous": true,
+      "vote_counts": {
+        "01": 20
+      },
+      "vote_frequencies": {
+        "01": 1.0
+      },
+      "runner_up_consensus": null,
+      "normalised_vote_entropy": -0.0
+    },
+    "B12": {
+      "base_top": "10",
+      "consensus_top": "10",
+      "base_top_support": 19,
+      "refits": 20,
+      "base_top_frequency": 0.95,
+      "stability_level": "high",
+      "unanimous": false,
+      "vote_counts": {
+        "10": 19,
+        "01": 1
+      },
+      "vote_frequencies": {
+        "10": 0.95,
+        "01": 0.05
+      },
+      "runner_up_consensus": "01",
+      "normalised_vote_entropy": 0.08278728666669545
+    },
+    "B13": {
+      "base_top": "06",
+      "consensus_top": "06",
+      "base_top_support": 20,
+      "refits": 20,
+      "base_top_frequency": 1.0,
+      "stability_level": "high",
+      "unanimous": true,
+      "vote_counts": {
+        "06": 20
+      },
+      "vote_frequencies": {
+        "06": 1.0
+      },
+      "runner_up_consensus": null,
+      "normalised_vote_entropy": -0.0
+    },
+    "B14": {
+      "base_top": "02",
+      "consensus_top": "02",
+      "base_top_support": 16,
+      "refits": 20,
+      "base_top_frequency": 0.8,
+      "stability_level": "medium",
+      "unanimous": false,
+      "vote_counts": {
+        "02": 16,
+        "03": 3,
+        "04": 1
+      },
+      "vote_frequencies": {
+        "02": 0.8,
+        "03": 0.15,
+        "04": 0.05
+      },
+      "runner_up_consensus": "03",
+      "normalised_vote_entropy": 0.26616582133129196
+    },
+    "B15": {
+      "base_top": "01",
+      "consensus_top": "01",
+      "base_top_support": 16,
+      "refits": 20,
+      "base_top_frequency": 0.8,
+      "stability_level": "medium",
+      "unanimous": false,
+      "vote_counts": {
+        "01": 16,
+        "02": 4
+      },
+      "vote_frequencies": {
+        "01": 0.8,
+        "02": 0.2
+      },
+      "runner_up_consensus": "02",
+      "normalised_vote_entropy": 0.4554859150035952
+    },
+    "B16": {
+      "base_top": "01",
+      "consensus_top": "01",
+      "base_top_support": 20,
+      "refits": 20,
+      "base_top_frequency": 1.0,
+      "stability_level": "high",
+      "unanimous": true,
+      "vote_counts": {
+        "01": 20
+      },
+      "vote_frequencies": {
+        "01": 1.0
+      },
+      "runner_up_consensus": null,
+      "normalised_vote_entropy": -0.0
+    },
+    "B17": {
+      "base_top": "05",
+      "consensus_top": "05",
+      "base_top_support": 14,
+      "refits": 20,
+      "base_top_frequency": 0.7,
+      "stability_level": "low",
+      "unanimous": false,
+      "vote_counts": {
+        "05": 14,
+        "01": 6
+      },
+      "vote_frequencies": {
+        "05": 0.7,
+        "01": 0.3
+      },
+      "runner_up_consensus": "01",
+      "normalised_vote_entropy": 0.37955133114208023
+    },
+    "B18": {
+      "base_top": "06",
+      "consensus_top": "06",
+      "base_top_support": 18,
+      "refits": 20,
+      "base_top_frequency": 0.9,
+      "stability_level": "high",
+      "unanimous": false,
+      "vote_counts": {
+        "06": 18,
+        "05": 2
+      },
+      "vote_frequencies": {
+        "06": 0.9,
+        "05": 0.1
+      },
+      "runner_up_consensus": "05",
+      "normalised_vote_entropy": 0.167059601158495
+    },
+    "B19": {
+      "base_top": "07",
+      "consensus_top": "07",
+      "base_top_support": 19,
+      "refits": 20,
+      "base_top_frequency": 0.95,
+      "stability_level": "high",
+      "unanimous": false,
+      "vote_counts": {
+        "07": 19,
+        "08": 1
+      },
+      "vote_frequencies": {
+        "07": 0.95,
+        "08": 0.05
+      },
+      "runner_up_consensus": "08",
+      "normalised_vote_entropy": 0.0954656523719854
+    },
+    "B20": {
+      "base_top": "08",
+      "consensus_top": "08",
+      "base_top_support": 19,
+      "refits": 20,
+      "base_top_frequency": 0.95,
+      "stability_level": "high",
+      "unanimous": false,
+      "vote_counts": {
+        "08": 19,
+        "06": 1
+      },
+      "vote_frequencies": {
+        "08": 0.95,
+        "06": 0.05
+      },
+      "runner_up_consensus": "06",
+      "normalised_vote_entropy": 0.09034818078839274
+    }
+  },
+  "refit_winners": [
+    {
+      "omitted": "A01",
+      "winners": {
+        "B01": "04",
+        "B02": "10",
+        "B03": "01",
+        "B04": "07",
+        "B05": "02",
+        "B06": "03",
+        "B07": "02",
+        "B08": "02",
+        "B09": "08",
+        "B10": "08",
+        "B11": "01",
+        "B12": "10",
+        "B13": "06",
+        "B14": "02",
+        "B15": "01",
+        "B16": "01",
+        "B17": "05",
+        "B18": "06",
+        "B19": "07",
+        "B20": "08"
+      }
+    },
+    {
+      "omitted": "A02",
+      "winners": {
+        "B01": "04",
+        "B02": "10",
+        "B03": "04",
+        "B04": "07",
+        "B05": "01",
+        "B06": "03",
+        "B07": "02",
+        "B08": "02",
+        "B09": "05",
+        "B10": "04",
+        "B11": "01",
+        "B12": "10",
+        "B13": "06",
+        "B14": "02",
+        "B15": "01",
+        "B16": "01",
+        "B17": "01",
+        "B18": "05",
+        "B19": "07",
+        "B20": "08"
+      }
+    },
+    {
+      "omitted": "A03",
+      "winners": {
+        "B01": "04",
+        "B02": "10",
+        "B03": "04",
+        "B04": "06",
+        "B05": "02",
+        "B06": "03",
+        "B07": "02",
+        "B08": "02",
+        "B09": "08",
+        "B10": "08",
+        "B11": "01",
+        "B12": "10",
+        "B13": "06",
+        "B14": "02",
+        "B15": "01",
+        "B16": "01",
+        "B17": "05",
+        "B18": "06",
+        "B19": "07",
+        "B20": "08"
+      }
+    },
+    {
+      "omitted": "A04",
+      "winners": {
+        "B01": "04",
+        "B02": "10",
+        "B03": "01",
+        "B04": "07",
+        "B05": "02",
+        "B06": "03",
+        "B07": "02",
+        "B08": "02",
+        "B09": "08",
+        "B10": "08",
+        "B11": "01",
+        "B12": "01",
+        "B13": "06",
+        "B14": "02",
+        "B15": "02",
+        "B16": "01",
+        "B17": "05",
+        "B18": "06",
+        "B19": "07",
+        "B20": "08"
+      }
+    },
+    {
+      "omitted": "A05",
+      "winners": {
+        "B01": "04",
+        "B02": "10",
+        "B03": "01",
+        "B04": "06",
+        "B05": "02",
+        "B06": "03",
+        "B07": "02",
+        "B08": "02",
+        "B09": "08",
+        "B10": "08",
+        "B11": "01",
+        "B12": "10",
+        "B13": "06",
+        "B14": "02",
+        "B15": "02",
+        "B16": "01",
+        "B17": "01",
+        "B18": "06",
+        "B19": "07",
+        "B20": "08"
+      }
+    },
+    {
+      "omitted": "A06",
+      "winners": {
+        "B01": "04",
+        "B02": "10",
+        "B03": "01",
+        "B04": "06",
+        "B05": "02",
+        "B06": "03",
+        "B07": "02",
+        "B08": "02",
+        "B09": "08",
+        "B10": "08",
+        "B11": "01",
+        "B12": "10",
+        "B13": "06",
+        "B14": "02",
+        "B15": "01",
+        "B16": "01",
+        "B17": "05",
+        "B18": "06",
+        "B19": "07",
+        "B20": "08"
+      }
+    },
+    {
+      "omitted": "A07",
+      "winners": {
+        "B01": "04",
+        "B02": "10",
+        "B03": "01",
+        "B04": "07",
+        "B05": "02",
+        "B06": "03",
+        "B07": "02",
+        "B08": "02",
+        "B09": "08",
+        "B10": "08",
+        "B11": "01",
+        "B12": "10",
+        "B13": "06",
+        "B14": "02",
+        "B15": "02",
+        "B16": "01",
+        "B17": "01",
+        "B18": "06",
+        "B19": "07",
+        "B20": "08"
+      }
+    },
+    {
+      "omitted": "A08",
+      "winners": {
+        "B01": "04",
+        "B02": "10",
+        "B03": "01",
+        "B04": "07",
+        "B05": "02",
+        "B06": "03",
+        "B07": "02",
+        "B08": "02",
+        "B09": "08",
+        "B10": "08",
+        "B11": "01",
+        "B12": "10",
+        "B13": "06",
+        "B14": "02",
+        "B15": "01",
+        "B16": "01",
+        "B17": "05",
+        "B18": "06",
+        "B19": "07",
+        "B20": "08"
+      }
+    },
+    {
+      "omitted": "A09",
+      "winners": {
+        "B01": "04",
+        "B02": "10",
+        "B03": "02",
+        "B04": "07",
+        "B05": "02",
+        "B06": "03",
+        "B07": "02",
+        "B08": "02",
+        "B09": "08",
+        "B10": "04",
+        "B11": "01",
+        "B12": "10",
+        "B13": "06",
+        "B14": "03",
+        "B15": "02",
+        "B16": "01",
+        "B17": "01",
+        "B18": "06",
+        "B19": "08",
+        "B20": "08"
+      }
+    },
+    {
+      "omitted": "A10",
+      "winners": {
+        "B01": "04",
+        "B02": "10",
+        "B03": "01",
+        "B04": "07",
+        "B05": "02",
+        "B06": "03",
+        "B07": "02",
+        "B08": "02",
+        "B09": "08",
+        "B10": "08",
+        "B11": "01",
+        "B12": "10",
+        "B13": "06",
+        "B14": "02",
+        "B15": "01",
+        "B16": "01",
+        "B17": "05",
+        "B18": "06",
+        "B19": "07",
+        "B20": "08"
+      }
+    },
+    {
+      "omitted": "A11",
+      "winners": {
+        "B01": "04",
+        "B02": "10",
+        "B03": "01",
+        "B04": "07",
+        "B05": "02",
+        "B06": "03",
+        "B07": "02",
+        "B08": "02",
+        "B09": "08",
+        "B10": "08",
+        "B11": "01",
+        "B12": "10",
+        "B13": "06",
+        "B14": "02",
+        "B15": "01",
+        "B16": "01",
+        "B17": "05",
+        "B18": "06",
+        "B19": "07",
+        "B20": "08"
+      }
+    },
+    {
+      "omitted": "A12",
+      "winners": {
+        "B01": "04",
+        "B02": "10",
+        "B03": "01",
+        "B04": "07",
+        "B05": "02",
+        "B06": "03",
+        "B07": "02",
+        "B08": "02",
+        "B09": "08",
+        "B10": "08",
+        "B11": "01",
+        "B12": "10",
+        "B13": "06",
+        "B14": "02",
+        "B15": "01",
+        "B16": "01",
+        "B17": "05",
+        "B18": "06",
+        "B19": "07",
+        "B20": "08"
+      }
+    },
+    {
+      "omitted": "A13",
+      "winners": {
+        "B01": "04",
+        "B02": "10",
+        "B03": "01",
+        "B04": "07",
+        "B05": "02",
+        "B06": "03",
+        "B07": "03",
+        "B08": "07",
+        "B09": "08",
+        "B10": "08",
+        "B11": "01",
+        "B12": "10",
+        "B13": "06",
+        "B14": "04",
+        "B15": "01",
+        "B16": "01",
+        "B17": "01",
+        "B18": "05",
+        "B19": "07",
+        "B20": "08"
+      }
+    },
+    {
+      "omitted": "A14",
+      "winners": {
+        "B01": "04",
+        "B02": "10",
+        "B03": "01",
+        "B04": "07",
+        "B05": "02",
+        "B06": "03",
+        "B07": "02",
+        "B08": "02",
+        "B09": "08",
+        "B10": "08",
+        "B11": "01",
+        "B12": "10",
+        "B13": "06",
+        "B14": "02",
+        "B15": "01",
+        "B16": "01",
+        "B17": "05",
+        "B18": "06",
+        "B19": "07",
+        "B20": "08"
+      }
+    },
+    {
+      "omitted": "A15",
+      "winners": {
+        "B01": "04",
+        "B02": "10",
+        "B03": "01",
+        "B04": "07",
+        "B05": "02",
+        "B06": "03",
+        "B07": "02",
+        "B08": "02",
+        "B09": "08",
+        "B10": "08",
+        "B11": "01",
+        "B12": "10",
+        "B13": "06",
+        "B14": "03",
+        "B15": "01",
+        "B16": "01",
+        "B17": "01",
+        "B18": "06",
+        "B19": "07",
+        "B20": "08"
+      }
+    },
+    {
+      "omitted": "A16",
+      "winners": {
+        "B01": "04",
+        "B02": "10",
+        "B03": "01",
+        "B04": "07",
+        "B05": "02",
+        "B06": "03",
+        "B07": "02",
+        "B08": "02",
+        "B09": "08",
+        "B10": "08",
+        "B11": "01",
+        "B12": "10",
+        "B13": "06",
+        "B14": "02",
+        "B15": "01",
+        "B16": "01",
+        "B17": "05",
+        "B18": "06",
+        "B19": "07",
+        "B20": "08"
+      }
+    },
+    {
+      "omitted": "A17",
+      "winners": {
+        "B01": "04",
+        "B02": "10",
+        "B03": "01",
+        "B04": "07",
+        "B05": "02",
+        "B06": "03",
+        "B07": "02",
+        "B08": "02",
+        "B09": "08",
+        "B10": "08",
+        "B11": "01",
+        "B12": "10",
+        "B13": "06",
+        "B14": "02",
+        "B15": "01",
+        "B16": "01",
+        "B17": "05",
+        "B18": "06",
+        "B19": "07",
+        "B20": "08"
+      }
+    },
+    {
+      "omitted": "A18",
+      "winners": {
+        "B01": "04",
+        "B02": "10",
+        "B03": "01",
+        "B04": "07",
+        "B05": "02",
+        "B06": "03",
+        "B07": "02",
+        "B08": "02",
+        "B09": "08",
+        "B10": "08",
+        "B11": "01",
+        "B12": "10",
+        "B13": "06",
+        "B14": "02",
+        "B15": "01",
+        "B16": "01",
+        "B17": "05",
+        "B18": "06",
+        "B19": "07",
+        "B20": "08"
+      }
+    },
+    {
+      "omitted": "A19",
+      "winners": {
+        "B01": "04",
+        "B02": "10",
+        "B03": "04",
+        "B04": "06",
+        "B05": "02",
+        "B06": "03",
+        "B07": "02",
+        "B08": "02",
+        "B09": "08",
+        "B10": "08",
+        "B11": "01",
+        "B12": "10",
+        "B13": "06",
+        "B14": "03",
+        "B15": "01",
+        "B16": "01",
+        "B17": "05",
+        "B18": "06",
+        "B19": "07",
+        "B20": "06"
+      }
+    },
+    {
+      "omitted": "A20",
+      "winners": {
+        "B01": "04",
+        "B02": "10",
+        "B03": "01",
+        "B04": "07",
+        "B05": "02",
+        "B06": "03",
+        "B07": "02",
+        "B08": "02",
+        "B09": "08",
+        "B10": "04",
+        "B11": "01",
+        "B12": "10",
+        "B13": "06",
+        "B14": "02",
+        "B15": "01",
+        "B16": "01",
+        "B17": "05",
+        "B18": "06",
+        "B19": "07",
+        "B20": "08"
+      }
+    }
+  ]
+}

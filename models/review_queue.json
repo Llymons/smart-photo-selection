@@ -1,0 +1,102 @@
+{
+  "method": "union of narrow relative score gap and non-high jackknife refit consensus; advisory only, not an error probability",
+  "signals": {
+    "margin_narrow_below": 0.05,
+    "stability_high_at_least": 0.9
+  },
+  "summary": {
+    "review_groups": 6,
+    "total_groups": 20
+  },
+  "queue": [
+    {
+      "folder": "B03",
+      "selected": "01",
+      "runner_up": "04",
+      "score_margin": 0.1013679546177606,
+      "relative_margin": 0.021630382128698337,
+      "margin_level": "narrow",
+      "base_top_support": 16,
+      "refits": 20,
+      "stability_level": "medium",
+      "reasons": [
+        "relative_score_gap_narrow",
+        "refit_consensus_not_high"
+      ]
+    },
+    {
+      "folder": "B04",
+      "selected": "07",
+      "runner_up": "06",
+      "score_margin": 0.4230836174493968,
+      "relative_margin": 0.06921899671651338,
+      "margin_level": "moderate",
+      "base_top_support": 16,
+      "refits": 20,
+      "stability_level": "medium",
+      "reasons": [
+        "refit_consensus_not_high"
+      ]
+    },
+    {
+      "folder": "B10",
+      "selected": "08",
+      "runner_up": "04",
+      "score_margin": 1.1342091188527084,
+      "relative_margin": 0.04355367253818837,
+      "margin_level": "narrow",
+      "base_top_support": 17,
+      "refits": 20,
+      "stability_level": "medium",
+      "reasons": [
+        "relative_score_gap_narrow",
+        "refit_consensus_not_high"
+      ]
+    },
+    {
+      "folder": "B14",
+      "selected": "02",
+      "runner_up": "03",
+      "score_margin": 1.8061275253471933,
+      "relative_margin": 0.03855095879436468,
+      "margin_level": "narrow",
+      "base_top_support": 16,
+      "refits": 20,
+      "stability_level": "medium",
+      "reasons": [
+        "relative_score_gap_narrow",
+        "refit_consensus_not_high"
+      ]
+    },
+    {
+      "folder": "B15",
+      "selected": "01",
+      "runner_up": "02",
+      "score_margin": 0.09696797631915377,
+      "relative_margin": 0.010314621734356832,
+      "margin_level": "narrow",
+      "base_top_support": 16,
+      "refits": 20,
+      "stability_level": "medium",
+      "reasons": [
+        "relative_score_gap_narrow",
+        "refit_consensus_not_high"
+      ]
+    },
+    {
+      "folder": "B17",
+      "selected": "05",
+      "runner_up": "01",
+      "score_margin": 0.45388485377438187,
+      "relative_margin": 0.04284536529366016,
+      "margin_level": "narrow",
+      "base_top_support": 14,
+      "refits": 20,
+      "stability_level": "low",
+      "reasons": [
+        "relative_score_gap_narrow",
+        "refit_consensus_not_high"
+      ]
+    }
+  ]
+}
