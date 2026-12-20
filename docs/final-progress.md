@@ -58,7 +58,7 @@ L(w)=\sum_i a_i \log(1+\exp(-w^\top d_i))+\frac{\lambda}{2}\|w\|_2^2
 71+142 个数值，不使用预训练骨干或外部 API，完全离线、CPU 可跑。
 
 每个候选的分数可精确分解为各特征贡献
-\(w_j (x_j-\mu_j)/\sigma_j\)，并已随 `ranking_details.json` 输出，供后续 GUI
+\(w_j (x_j-\mu_j)/\sigma_j\)，并已随 `ranking_details.json` 输出，供 GUI
 生成可解释理由；这些贡献是模型内部分解，不是因果解释。
 
 ## 3. 评测协议与结果
@@ -141,8 +141,8 @@ python -m unittest discover -s tests -v
 | `ranking_details.json` | 全部 133 张候选的连续分数、名次、逐特征贡献及推理耗时 |
 
 本次实际运行：testB 133 张候选的特征提取、打分、贡献分解与 CSV 写出合计约
-3.36 秒（本机 CPU）。`testB/submission.csv` 的原始模板未被覆盖，待模型和 GUI
-验收后再决定是否正式回填。
+3.36 秒（本机 CPU）。`testB/submission.csv` 的原始模板仍未被覆盖；GUI 可导出
+同样通过校验的排序，正式回填留到最终冻结时执行。
 
 ## 5. 可控选片：不重训的用户偏好控制
 
@@ -368,5 +368,108 @@ python -m sps.cli final-stability --train ../testA --data ../testB `
 ```
 
 重新运行默认推理后，默认 `submission.csv` 的 SHA-256 仍为原值，可控选片与
-额外分析均未改写默认推荐。当前测试共 **30 个**：原期中原型 6 个、期末核心
-8 个、可控选片 8 个、决策卡/翻转阈值 7 个、jackknife 稳定性 1 个，全部通过。
+额外分析均未改写默认推荐。本阶段完成时测试共 30 个；加入 GUI 后总数更新为
+下节所述的 36 个，全部通过。
+
+## 7. 桌面 GUI 与 Windows 独立可执行程序
+
+### 7.1 实现与界面
+
+图形界面位于 `src/sps/gui.py`，与 Tk 无关的状态/缓存/导出逻辑位于
+`src/sps/gui_state.py`。使用 Tkinter、Pillow 与现有 NumPy/OpenCV 推理代码，
+不依赖浏览器、服务器或网络。
+
+![SPS 智能选片工作台：默认均衡模式](screenshots/01_dashboard_B01.png)
+
+界面设计与功能对应：
+
+- **顶部结果摘要**：大号系统首选编号、对次选的领先分、相对分差、三枚证据徽章
+  （分差提示、默认模型重训共识、人工复核建议）、当前偏好预设。
+- **候选排名画廊**：按当前偏好从高到低排卡片，显示名次、连续偏好分、原图缩略图
+  与文件名；首选为金色边框，点击任一卡片切换查看对象。候选之间不再二次裁剪。
+- **左栏数据与偏好控制**：打开任意包含组子目录的数据根目录，也可以直接打开
+  单个组目录；组下拉框/前后按钮切换；四个中文滑杆范围 `−3.00～+3.00`、
+  步长 0.05；四个预设按钮；恢复默认；导出当前偏好下的整批或单组 CSV。
+- **决策卡页**：显示首选 vs 次选优势/取舍的中文句子，并用双向贡献条形图呈现
+  四类贡献差；点击非首选候选时明确显示它比首选低多少分。
+- **可控翻转页**：显示当前系数、每类可上调/下调到多少时哪张候选追平；系数
+  ≤0 的类别不进行误导性的比例外推。阈值随当前受控分数实时重算。
+- **复核与稳健性页**：显示相对分差和归一化分差、重训票数柱状图、支持率与等级。
+  受控后明确标注重训共识只属于训练默认模型，不用它为新首选作虚假背书。
+
+图为 B03 在“明艳色彩优先”（`color=-1`）下的翻转页。红字系数明确提示负值控制
+不做外推；默认共识 16/20 仅作参考，当前受控首选的分差清晰所以不误报复核。
+
+![明艳色彩优先下的可控翻转页](screenshots/03_flip_vivid_B03.png)
+
+低共识的例子 B17：默认首选 05 仅获 14/20 重训支持，相对分差 4.3%，两路提示
+都建议人工复核。右侧柱形给出 05 的 14 票与 01 的 6 票，便于解释原因。
+
+![B17 的人工复核与重训投票详情](screenshots/02_review_B17.png)
+
+### 7.2 状态、缓存与安全边界
+
+- 打开目录时只建立组列表，第一次查看某组才提取该组特征并缓存；拖动滑杆仅对
+  缓存矩阵做一次 71 维矩阵乘法、贡献分解与解释刷新。实际截图中的 B03 重排
+  约 0.3 ms，因此可以连续拖动。
+- `balanced` 系数为 1 时使用原权重；GUI 导出的整批默认 CSV 与规范
+  `outputs/final/submission.csv` 逐字节/SHA-256 一致。
+- 稳定性报告带 20 组名称与全部候选 ID 的 SHA-256 指纹。打开其他目录、单个
+  小组或候选编号不同的数据时自动拒绝套用旧的 B 组共识，只显示通用分差提示。
+- 滑杆进入非默认偏好后，重训报告仍可作“默认模型”的参考，但不计为受控新首选
+  的稳定性证据；恢复 `balanced` 后重新启用。
+- 文件对话框导出前后使用现有 `validate_ranking_csv` 校验整批排序；导出不会
+  自动改写原始数据集或 `testB/submission.csv`。
+- Windows 下启用 DPI 感知并按屏幕尺寸调整逻辑窗口，避免 125% 缩放下窗口超出屏幕。
+
+### 7.3 打包与隔离验收
+
+开发/运行环境已有 Tkinter 8.6、Pillow 11.3、NumPy、OpenCV；构建工具安装
+PyInstaller 6.16.0。`requirements.txt` / `pyproject.toml` 增加 GUI 运行时依赖
+`Pillow>=10.0`，`requirements-dev.txt` 增加 PyInstaller；终端用户直接使用 exe
+时不需要安装任何 Python 包。
+
+构建命令（在仓库根目录执行，绝对路径由 PowerShell 解析）：
+
+```powershell
+$models=(Resolve-Path 'models').Path
+$assets=(Resolve-Path 'src\sps\assets').Path
+$src=(Resolve-Path 'src').Path
+python -m PyInstaller --noconfirm --clean --windowed --name 'SPS智能选片' `
+    --icon (Resolve-Path 'src\sps\assets\app_icon.ico').Path --paths $src `
+    --add-data "$models;models" --add-data "$assets;assets" `
+    --distpath 'outputs\final\release' --workpath 'build\pyinstaller' `
+    --specpath 'build' 'packaging\gui_entry.py'
+```
+
+受版本管理的 `models/` 保存与 `outputs/final` 相同的最终权重、指标、带指纹的
+稳定性报告和复核队列；`src/sps/assets/` 保存自行绘制的应用图标。exe 位于
+`outputs/final/release/SPS智能选片/SPS智能选片.exe`，主程序约 5.77 MB，整个
+one-folder 目录约 175 MB / 1051 个文件，内含 Tcl/Tk、Python 运行时、NumPy、
+OpenCV、Pillow 与模型资源，不依赖开发机 Python。
+
+实际隔离验收：
+
+1. 工作目录切到仓库外的 `%TEMP%`，新进程清除 `PYTHONPATH`、`PYTHONHOME`；
+2. 启动打包 exe 的 `--smoke-test --data F:\作业\机器视觉\testB --export <临时CSV> --smoke-report <JSON>`；
+3. 进程退出码 0；GUI 报告 `ok=true`、20 组、133 张候选、1500×940 窗口、
+   `stability_report_matched=true`；
+4. 真实按钮 `invoke()` 依次测试构图预设、明艳色彩预设、三个页签、恢复默认、
+   下一组，报告同时核对实际系数为 `composition=2` 与 `color=-1`；
+5. exe 导出的整批 CSV SHA-256 为
+   `D8199C65A01AE2B35926DD7EB0192B57D00E50E61FEBFB1C24BD3C8B865F15F2`，
+   与规范默认提交完全一致。
+
+发布目录另外压缩为 `outputs/final/release/SPS智能选片-Windows-x64.zip`：
+69,550,268 字节（约 66.3 MiB），SHA-256
+`60626FE8A02C20F054D2426B6FA94701CAA6624DC4EC8E5565C918CDF842BFB8`。
+已把 ZIP 实际解压到临时目录并运行解压后的 `SPS智能选片.exe` 再走同一套
+`--smoke-test`：退出码 0，`ok=true`、20 组、133 张候选、稳定性指纹匹配成功，
+导出 CSV 哈希仍与默认提交相同。这说明交付不依赖构建目录里的松散文件。
+
+报告截图来自实际 Tk 窗口的只读截屏；exe 另以无参数的普通桌面进程启动，自动
+找到相邻 testB，截图与源码运行一致。截屏保存在 `docs/screenshots/`。
+
+GUI 相关 6 个测试覆盖：目录及单组读取、缓存重排与贡献守恒、受控模式不误用
+默认稳定性、错误指纹拒绝、导出重复性与校验、真实 Tk 窗口按钮/页签/切组/导出。
+当前全部测试为 **36 个**（6+8+8+7+1+6），全部通过。

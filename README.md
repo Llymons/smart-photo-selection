@@ -8,7 +8,7 @@
 [![OpenCV](https://img.shields.io/badge/OpenCV-4.8%2B-5C3EE8?logo=opencv&logoColor=white)](https://opencv.org/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-## 期末真实数据进展（2026-12-20）
+## 期末真实数据进展（2026-12-21）
 
 期末任务与期中的合成原型不同：`testA` 提供 20 组人工真值，每组 `GT.jpg` 是最终
 选中的正样本，数字 PNG 是其他候选；`testB` 提供 20 组、133 张无标签候选，需要
@@ -37,8 +37,40 @@ python -m sps.cli final-predict --data ../testB --model outputs/final/model.json
 
 训练报告写入 `outputs/final/metrics.json`，模型与 testB 待提交排序分别写入
 `model.json` 和 `submission.csv`；逐图分数、特征贡献与耗时在
-`ranking_details.json`。`testB/submission.csv` 原始模板尚未覆盖。当前完成的是
-离线核心与评测，GUI、可执行文件、最终报告和图件仍待后续阶段完成。
+`ranking_details.json`。`testB/submission.csv` 原始模板尚未覆盖。核心算法、
+桌面 GUI、独立可执行文件和实验图件已就绪，最终报告与课堂 PPT 尚待整理。
+
+### 桌面 GUI 与 Windows 可执行程序
+
+![SPS 智能选片工作台](docs/screenshots/01_dashboard_B01.png)
+
+中文 Tkinter 工作台把全部差异化功能集中在同一界面：
+
+- 左侧选择整个数据目录或切换 A01…/B01… 二十组，显示候选缩略图、排名和得分；
+- 四个连续滑杆实时调用同一冻结模型，点击预设/恢复默认即重排，无需重训；
+- 「决策卡」显示首选对次选的四类贡献差与取舍；「可控翻转」显示各滑杆的精确
+  追平阈值；「复核与稳健性」显示分差证据、jackknife 投票分布与复核建议；
+- 可导出当前偏好的整批 `folder,ranking` CSV，写盘后自动校验 20 组/133 个编号
+  无遗漏无重复。默认 `balanced` 的 GUI 导出与原提交 SHA-256 完全一致；
+- 重训共识只对带有匹配数据指纹的默认模型展示；调节滑杆后不会把默认模型的
+  稳定性误称为新首选的稳定性。
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m sps.gui --data ../testB
+
+# 自动创建并操作真实窗口、依次点按钮/页签/导出，再退出
+python -m sps.gui --smoke-test --data ../testB --export ../gui_check.csv
+```
+
+本机已生成独立的 Windows 可执行目录（约 175 MB，无需安装 Python）：
+`outputs/final/release/SPS智能选片/SPS智能选片.exe`。模型与辅助报告随包放在
+`models/`，同一可执行文件启动后自动加载相邻的 testB。已从仓库外目录且清除
+`PYTHONPATH`/`PYTHONHOME` 实际运行，退出码 0，GUI 冒烟报告确认 20 组、133 张
+候选、重训报告匹配成功，导出文件与规范默认排序哈希一致。便于上传的压缩包为
+`outputs/final/release/SPS智能选片-Windows-x64.zip`（约 66 MB）；已实际解压
+并再次运行其中 exe 通过验收。GUI 使用说明和截图见
+[期末阶段实验记录](docs/final-progress.md)。
 
 ### 可控选片（用户偏好控制）
 
@@ -95,7 +127,7 @@ python -m sps.cli final-stability --train ../testA --data ../testB `
 ```
 
 这些分析只提供额外证据，不修改冻结权重、默认排序或正式提交。当前自动化测试
-共 30 个且全部通过；GUI、可执行文件、期末报告和图件仍待完成。
+共 36 个且全部通过；GUI、可执行文件及截图已就绪，最终报告和课堂 PPT 尚待完成。
 
 ## 项目简介
 
