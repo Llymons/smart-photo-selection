@@ -145,7 +145,8 @@ class TestGuiRuntime(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "blind"
             _make_group(root / "B01", 3, 11)
-            _make_group(root / "B02", 2, 22)
+            # Eleven alternatives = two gallery rows, which must become scrollable.
+            _make_group(root / "B02", 11, 22)
             exported = Path(tmp) / "gui_export.csv"
             report = smoke_test(
                 data_root=root,
@@ -155,7 +156,7 @@ class TestGuiRuntime(unittest.TestCase):
             )
             self.assertTrue(report["ok"])
             self.assertEqual(report["groups"], 2)
-            self.assertEqual(report["candidates"], 5)
+            self.assertEqual(report["candidates"], 14)
             self.assertEqual(report["first_group"], "B01")
             self.assertEqual(report["balanced_top"], report["balanced_top"].strip())
             self.assertEqual(report["composition_controls"],
@@ -166,6 +167,14 @@ class TestGuiRuntime(unittest.TestCase):
                              {"detail": 1.5, "tone": 1.0, "color": 1.0, "composition": 1.0})
             self.assertEqual(report["active_tab_after"], "review")
             self.assertEqual(report["current_group_after"], "B02")
+            self.assertGreaterEqual(report["initial_scroll_span"], 0.999)
+            scroll = report["scroll_check"]
+            self.assertEqual(scroll["group"], "B02")
+            self.assertGreater(scroll["content_height"], scroll["viewport_height"])
+            self.assertLess(scroll["top_last"], 0.999)
+            self.assertFalse(scroll["top_status_visible"])
+            self.assertGreaterEqual(scroll["bottom_last"], 0.999)
+            self.assertTrue(scroll["bottom_status_visible"])
             self.assertTrue(exported.is_file())
             self.assertEqual(len(parse_ranking_csv(exported)), 2)
             self.assertGreaterEqual(report["window"][0], 1456)

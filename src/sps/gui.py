@@ -366,6 +366,87 @@ class AppleSlider(tk.Canvas):
                          fill="#FFFFFF", outline="#D2D2D7", width=1)
 
 
+class SlimScrollbar(tk.Canvas):
+    """Overlay-style rounded scrollbar that hides itself when content fits."""
+
+    def __init__(self, parent, command, *, width=13, parent_bg=BG):
+        super().__init__(parent, width=width, bg=parent_bg, highlightthickness=0,
+                         bd=0, cursor="arrow")
+        self._command = command
+        self._first, self._last = 0.0, 1.0
+        self._hover = False
+        self._drag_start_y = 0.0
+        self._drag_start_first = 0.0
+        self._dragging = False
+        self.bind("<Configure>", lambda _e: self._redraw())
+        self.bind("<Enter>", self._on_enter)
+        self.bind("<Leave>", self._on_leave)
+        self.bind("<Button-1>", self._on_press)
+        self.bind("<B1-Motion>", self._on_drag)
+        self.bind("<ButtonRelease-1>", self._on_release)
+
+    def set(self, first, last):
+        self._first, self._last = float(first), float(last)
+        self._redraw()
+
+    def _metrics(self):
+        height = self.winfo_height()
+        pad = 5.0
+        track = max(1.0, height - 2 * pad)
+        span = max(0.0, self._last - self._first)
+        thumb = max(30.0, min(track, span * track))
+        travel = max(1.0, track - thumb)
+        top = pad + self._first * track
+        return height, pad, track, span, thumb, travel, top
+
+    def _redraw(self):
+        self.delete("all")
+        height = self.winfo_height()
+        if height < 30 or self._last - self._first >= 0.999:
+            return
+        _h, _pad, _track, _span, thumb, _travel, top = self._metrics()
+        middle = self.winfo_width() / 2.0
+        color = "#8E8E93" if self._hover or self._dragging else "#C1C1C6"
+        _round_rect(self, middle - 2.75, top, middle + 2.75, top + thumb, 2.75, fill=color)
+
+    def _on_enter(self, _event=None):
+        self._hover = True
+        self._redraw()
+
+    def _on_leave(self, _event=None):
+        if not self._dragging:
+            self._hover = False
+            self._redraw()
+
+    def _on_press(self, event):
+        if self._last - self._first >= 0.999:
+            return
+        height, pad, track, span, thumb, travel, top = self._metrics()
+        self._dragging = True
+        self.configure(cursor="sb_v_double_arrow")
+        if not (top <= event.y <= top + thumb):
+            # Clicking (or tapping) the track centers the thumb there.
+            where = max(0.0, min(1.0, (event.y - pad - thumb / 2.0) / travel))
+            first = where * (1.0 - span)
+            self._command("moveto", first)
+        self._drag_start_y = float(event.y)
+        self._drag_start_first = self._first
+        self._redraw()
+
+    def _on_drag(self, event):
+        if not self._dragging:
+            return
+        height, pad, track, span, thumb, travel, top = self._metrics()
+        delta = (float(event.y) - self._drag_start_y) / travel * (1.0 - span)
+        first = max(0.0, min(1.0 - span, self._drag_start_first + delta))
+        self._command("moveto", first)
+
+    def _on_release(self, _event=None):
+        self._dragging = False
+        self.configure(cursor="arrow")
+        self._redraw()
+
+
 class SpsApp(tk.Tk):
     """Main window; all inference/scoring state is delegated to Workspace."""
 
@@ -637,9 +718,24 @@ class SpsApp(tk.Tk):
         self.reset_button.pack(fill="x", padx=24, pady=(7, 0))
 
     def _build_main(self, body: tk.Frame) -> None:
-        main = tk.Frame(body, bg=BG)
-        main.pack(side="left", fill="both", expand=True)
+        self.main_shell = tk.Frame(body, bg=BG)
+        self.main_shell.pack(side="left", fill="both", expand=True)
+        self.main_scroll = SlimScrollbar(
+            self.main_shell, self._on_scrollbar_command, width=13, parent_bg=BG,
+        )
+        self.main_scroll.pack(side="right", fill="y", padx=(0, 4), pady=8)
+        self.main_canvas = tk.Canvas(
+            self.main_shell, bg=BG, highlightthickness=0, bd=0,
+            yscrollincrement=38, yscrollcommand=self.main_scroll.set,
+        )
+        self.main_canvas.pack(side="left", fill="both", expand=True)
+        main = tk.Frame(self.main_canvas, bg=BG)
         self.main = main
+        self._main_window = self.main_canvas.create_window(
+            (0, 0), window=main, anchor="nw", width=1000, height=900,
+        )
+        self.main_canvas.bind("<Configure>", self._on_main_canvas_configure)
+        main.bind("<Configure>", lambda _e: self._sync_main_scroll())
         header = tk.Frame(main, bg=BG)
         header.pack(fill="x", padx=26, pady=(10, 0))
         self.group_title = tk.Label(header, text="智能选片", bg=BG, fg=INK,
@@ -727,6 +823,70 @@ class SpsApp(tk.Tk):
                                      font=_font(8), anchor="w")
         self.status_label.pack(fill="x", padx=28, pady=(1, 5))
         self._refresh_tab_buttons()
+        self.bind_all("<MouseWheel>", self._on_global_wheel, add="+")
+        self.bind_all("<Button-4>", lambda e: self._on_global_wheel(e, linux_delta=-1), add="+")
+        self.bind_all("<Button-5>", lambda e: self._on_global_wheel(e, linux_delta=1), add="+")
+        self.after_idle(self._sync_main_scroll)
+
+    # ------------------------------------------------------------------ #
+    # Scrollable main workspace (detail panel never gets cut off)
+    # ------------------------------------------------------------------ #
+    def _on_scrollbar_command(self, action: str, *args) -> None:
+        if action == "moveto":
+            self.main_canvas.yview_moveto(float(args[0]))
+        elif action == "scroll":
+            self.main_canvas.yview_scroll(int(args[0]), args[1])
+
+    def _on_main_canvas_configure(self, event) -> None:
+        self.main_canvas.itemconfigure(self._main_window, width=max(1, event.width))
+        self._sync_main_scroll()
+
+    def _sync_main_scroll(self) -> None:
+        """Keep inner page at least viewport height; expose a slim scrollbar on overflow."""
+        if not hasattr(self, "main_canvas") or not self.main_canvas.winfo_exists():
+            return
+        viewport_w = max(1, self.main_canvas.winfo_width())
+        viewport_h = max(1, self.main_canvas.winfo_height())
+        requested_h = self.main.winfo_reqheight()
+        # A one-pixel rounding difference must not make a full-size scrollbar
+        # appear or allow the page to jiggle; real overflow is much larger.
+        content_h = viewport_h if requested_h <= viewport_h + 4 else requested_h
+        try:
+            current_h = int(float(self.main_canvas.itemcget(self._main_window, "height") or 0))
+        except (tk.TclError, ValueError):
+            current_h = 0
+        if current_h != content_h:
+            self.main_canvas.itemconfigure(self._main_window, height=content_h)
+        self.main_canvas.configure(scrollregion=(0, 0, viewport_w, content_h))
+        first, last = self.main_canvas.yview()
+        self.main_scroll.set(first, last)
+
+    @staticmethod
+    def _is_descendant(widget, ancestor) -> bool:
+        current = widget
+        while current is not None:
+            if current == ancestor:
+                return True
+            current = getattr(current, "master", None)
+        return False
+
+    def _on_global_wheel(self, event, linux_delta: int | None = None):
+        try:
+            widget = self.winfo_containing(event.x_root, event.y_root)
+        except Exception:
+            widget = None
+        if widget is None or not self._is_descendant(widget, self.main_canvas):
+            return None
+        if linux_delta is not None:
+            steps = linux_delta
+        else:
+            delta = getattr(event, "delta", 0)
+            steps = -int(delta / 120) if delta else 0
+            if steps == 0 and delta:
+                steps = -1 if delta > 0 else 1
+        if steps:
+            self.main_canvas.yview_scroll(steps, "units")
+        return "break"
 
     # ------------------------------------------------------------------ #
     # Dataset/group loading
@@ -771,6 +931,8 @@ class SpsApp(tk.Tk):
     def _load_group(self, name: str) -> None:
         self.current_group = name
         self.group_var.set(name)
+        if hasattr(self, "main_canvas"):
+            self.main_canvas.yview_moveto(0.0)
         self.configure(cursor="watch")
         self.update_idletasks()
         try:
@@ -1025,6 +1187,7 @@ class SpsApp(tk.Tk):
             self.review_badge.set(text=passed, fill=GREEN_PALE, text_color=GREEN_TEXT)
         self._refresh_tab_buttons()
         self._render_detail()
+        self.after_idle(self._sync_main_scroll)
         elapsed_note = f" · 重排 {rescore_ms:.1f} ms" if rescore_ms is not None else ""
         if first_group_load:
             self._set_status(f"已分析 {group.name} · {len(records)} 张候选{elapsed_note}  ·  特征已缓存，拖动滑杆即时重排")
@@ -1037,6 +1200,7 @@ class SpsApp(tk.Tk):
         self.active_tab = key
         self._refresh_tab_buttons()
         self._render_detail()
+        self.after_idle(self._sync_main_scroll)
 
     def _refresh_tab_buttons(self) -> None:
         for key, button in self.tab_buttons.items():
@@ -1322,6 +1486,7 @@ def smoke_test(
         candidate_count = app.workspace.candidate_count
         first_group = app.current_group
         initial_top = app.current_eval["records"][0]["id"]
+        initial_scroll_span = app.main_scroll._last - app.main_scroll._first
         app._preset_buttons["composition_focus"].invoke()
         app.update_idletasks()
         app.update()
@@ -1352,6 +1517,28 @@ def smoke_test(
             app.next_group_button.invoke()
             app.update_idletasks()
             app.update()
+            app._sync_main_scroll()
+            app.update_idletasks()
+            app.update()
+        canvas = app.main_canvas
+        status_bottom = app.status_label.winfo_rooty() + app.status_label.winfo_height()
+        canvas_bottom = canvas.winfo_rooty() + canvas.winfo_height()
+        scroll_info = {
+            "group": app.current_group,
+            "viewport_height": canvas.winfo_height(),
+            "content_height": float(canvas.itemcget(app._main_window, "height")),
+            "top_last": app.main_canvas.yview()[1],
+            "top_status_visible": status_bottom <= canvas_bottom + 1,
+        }
+        app.main_canvas.yview_moveto(1.0)
+        app.update_idletasks()
+        app.update()
+        status_bottom = app.status_label.winfo_rooty() + app.status_label.winfo_height()
+        canvas_bottom = canvas.winfo_rooty() + canvas.winfo_height()
+        scroll_info.update({
+            "bottom_last": app.main_canvas.yview()[1],
+            "bottom_status_visible": status_bottom <= canvas_bottom + 1,
+        })
         exported = None
         if export_path is not None:
             path, elapsed = app.workspace.export_all_csv(SelectionControls.default(), export_path)
@@ -1368,6 +1555,8 @@ def smoke_test(
             "vivid_color_top": vivid_top,
             "vivid_controls": vivid_controls,
             "slider_detail_controls": slider_controls,
+            "initial_scroll_span": initial_scroll_span,
+            "scroll_check": scroll_info,
             "window": [app.winfo_width(), app.winfo_height()],
             "active_tab_after": app.active_tab,
             "current_group_after": app.current_group,
