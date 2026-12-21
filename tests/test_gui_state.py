@@ -162,11 +162,14 @@ class TestGuiRuntime(unittest.TestCase):
                              {"detail": 1.0, "tone": 1.0, "color": 1.0, "composition": 2.0})
             self.assertEqual(report["vivid_controls"],
                              {"detail": 1.0, "tone": 1.0, "color": -1.0, "composition": 1.0})
+            self.assertEqual(report["slider_detail_controls"],
+                             {"detail": 1.5, "tone": 1.0, "color": 1.0, "composition": 1.0})
             self.assertEqual(report["active_tab_after"], "review")
             self.assertEqual(report["current_group_after"], "B02")
             self.assertTrue(exported.is_file())
             self.assertEqual(len(parse_ranking_csv(exported)), 2)
-            self.assertGreaterEqual(report["window"][0], 1180)
+            self.assertGreaterEqual(report["window"][0], 1456)
+            self.assertGreaterEqual(report["window"][1], 930)
 
 
 if __name__ == "__main__":

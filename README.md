@@ -44,6 +44,12 @@ python -m sps.cli final-predict --data ../testB --model outputs/final/model.json
 
 ![SPS 智能选片工作台](docs/screenshots/01_dashboard_B01.png)
 
+界面采用 **Apple / macOS 风格的浅色设计**：冷调中性背景、带柔和阴影的白色圆角
+卡片、系统蓝 `#0071E3` 强调色、胶囊形标签与按钮、白色圆形滑块的极简滑杆；
+负向控制用系统粉提示，成功/警示/复核分别使用系统绿、橙、红。中文使用微软雅黑
+UI，数字与标题搭配 Segoe UI Variable Display，图标为自绘蓝色渐变圆角方形镜头。
+纯 Tkinter Canvas + Pillow 实现，不依赖额外 UI 框架。
+
 中文 Tkinter 工作台把全部差异化功能集中在同一界面：
 
 - 左侧选择整个数据目录或切换 A01…/B01… 二十组，显示候选缩略图、排名和得分；
@@ -63,12 +69,12 @@ python -m sps.gui --data ../testB
 python -m sps.gui --smoke-test --data ../testB --export ../gui_check.csv
 ```
 
-本机已生成独立的 Windows 可执行目录（约 175 MB，无需安装 Python）：
+本机已生成独立的 Windows 可执行目录（约 178 MB，无需安装 Python）：
 `outputs/final/release/SPS智能选片/SPS智能选片.exe`。模型与辅助报告随包放在
 `models/`，同一可执行文件启动后自动加载相邻的 testB。已从仓库外目录且清除
 `PYTHONPATH`/`PYTHONHOME` 实际运行，退出码 0，GUI 冒烟报告确认 20 组、133 张
 候选、重训报告匹配成功，导出文件与规范默认排序哈希一致。便于上传的压缩包为
-`outputs/final/release/SPS智能选片-Windows-x64.zip`（约 66 MB）；已实际解压
+`outputs/final/release/SPS智能选片-Windows-x64.zip`（约 67 MB）；已实际解压
 并再次运行其中 exe 通过验收。GUI 使用说明和截图见
 [期末阶段实验记录](docs/final-progress.md)。
 

@@ -379,6 +379,13 @@ python -m sps.cli final-stability --train ../testA --data ../testB `
 `src/sps/gui_state.py`。使用 Tkinter、Pillow 与现有 NumPy/OpenCV 推理代码，
 不依赖浏览器、服务器或网络。
 
+最终界面按 **Apple / macOS 设计语言**重绘：`#F5F5F7` 冷调浅灰画布、`#ECEFF4`
+类毛玻璃浅色侧栏、白色大圆角浮动卡片与多层柔和阴影、系统蓝 `#0071E3` 作为主
+强调色、胶囊形状态徽章及按钮；负向控制/落后指标用系统粉红，稳定通过用系统绿，
+警告/复核用系统橙，低共识用系统红。数字大标题采用 Segoe UI Variable Display，
+中文正文采用 Microsoft YaHei UI。圆角卡片、按钮、标签和滑杆均由项目自己的
+Tk Canvas/Pillow 组件绘制，未引入额外 UI 依赖，也不只是替换颜色变量。
+
 ![SPS 智能选片工作台：默认均衡模式](screenshots/01_dashboard_B01.png)
 
 界面设计与功能对应：
@@ -386,7 +393,8 @@ python -m sps.cli final-stability --train ../testA --data ../testB `
 - **顶部结果摘要**：大号系统首选编号、对次选的领先分、相对分差、三枚证据徽章
   （分差提示、默认模型重训共识、人工复核建议）、当前偏好预设。
 - **候选排名画廊**：按当前偏好从高到低排卡片，显示名次、连续偏好分、原图缩略图
-  与文件名；首选为金色边框，点击任一卡片切换查看对象。候选之间不再二次裁剪。
+  与文件名；首选为蓝色圆角描边及蓝底“NO.1 首选”胶囊，缩略图为深色圆角相片井，
+  点击其他卡片以靛色描边标出当前查看对象。候选之间不再二次裁剪。
 - **左栏数据与偏好控制**：打开任意包含组子目录的数据根目录，也可以直接打开
   单个组目录；组下拉框/前后按钮切换；四个中文滑杆范围 `−3.00～+3.00`、
   步长 0.05；四个预设按钮；恢复默认；导出当前偏好下的整批或单组 CSV。
@@ -397,8 +405,9 @@ python -m sps.cli final-stability --train ../testA --data ../testB `
 - **复核与稳健性页**：显示相对分差和归一化分差、重训票数柱状图、支持率与等级。
   受控后明确标注重训共识只属于训练默认模型，不用它为新首选作虚假背书。
 
-图为 B03 在“明艳色彩优先”（`color=-1`）下的翻转页。红字系数明确提示负值控制
-不做外推；默认共识 16/20 仅作参考，当前受控首选的分差清晰所以不误报复核。
+图为 B03 在“明艳色彩优先”（`color=-1`）下的翻转页。粉色负系数、粉色负向滑杆
+明确提示负值控制不做外推；默认共识 16/20 仅作参考，当前受控首选的分差清晰
+所以不误报复核。
 
 ![明艳色彩优先下的可控翻转页](screenshots/03_flip_vivid_B03.png)
 
@@ -421,6 +430,11 @@ python -m sps.cli final-stability --train ../testA --data ../testB `
 - 文件对话框导出前后使用现有 `validate_ranking_csv` 校验整批排序；导出不会
   自动改写原始数据集或 `testB/submission.csv`。
 - Windows 下启用 DPI 感知并按屏幕尺寸调整逻辑窗口，避免 125% 缩放下窗口超出屏幕。
+- 苹果风格滑杆为自绘双极滑块：灰轨、白色圆钮带柔和阴影、正向填充系统蓝、负向
+  填充系统粉；支持拖动、方向键微调与程序化预设同步，值仍写回 `DoubleVar`。
+- 窗口最小尺寸提高到 1456×930（构建时若屏幕更小则按可用尺寸限制），防止误拖
+  或自动化缩小到 819 高度时侧栏控件重叠；程序请求 1200×700 实测被约束为
+  1456×930。截图与隔离验收全部在该最终版本上完成。
 
 ### 7.3 打包与隔离验收
 
@@ -444,8 +458,8 @@ python -m PyInstaller --noconfirm --clean --windowed --name 'SPS智能选片' `
 
 受版本管理的 `models/` 保存与 `outputs/final` 相同的最终权重、指标、带指纹的
 稳定性报告和复核队列；`src/sps/assets/` 保存自行绘制的应用图标。exe 位于
-`outputs/final/release/SPS智能选片/SPS智能选片.exe`，主程序约 5.77 MB，整个
-one-folder 目录约 175 MB / 1051 个文件，内含 Tcl/Tk、Python 运行时、NumPy、
+`outputs/final/release/SPS智能选片/SPS智能选片.exe`，主程序约 5.86 MB，整个
+one-folder 目录约 177.6 MB / 1052 个文件，内含 Tcl/Tk、Python 运行时、NumPy、
 OpenCV、Pillow 与模型资源，不依赖开发机 Python。
 
 实际隔离验收：
@@ -461,8 +475,8 @@ OpenCV、Pillow 与模型资源，不依赖开发机 Python。
    与规范默认提交完全一致。
 
 发布目录另外压缩为 `outputs/final/release/SPS智能选片-Windows-x64.zip`：
-69,550,268 字节（约 66.3 MiB），SHA-256
-`60626FE8A02C20F054D2426B6FA94701CAA6624DC4EC8E5565C918CDF842BFB8`。
+70,663,516 字节（约 67.4 MiB），SHA-256
+`9BD2DB83502220CFBF933D5A351FCEC5B00C30B9C39E1D143321F3B8C42412CC`。
 已把 ZIP 实际解压到临时目录并运行解压后的 `SPS智能选片.exe` 再走同一套
 `--smoke-test`：退出码 0，`ok=true`、20 组、133 张候选、稳定性指纹匹配成功，
 导出 CSV 哈希仍与默认提交相同。这说明交付不依赖构建目录里的松散文件。

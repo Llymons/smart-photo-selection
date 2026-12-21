@@ -17,8 +17,9 @@ from typing import Any
 
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
+from tkinter import font as tkfont
 
-from PIL import Image, ImageOps, ImageTk
+from PIL import Image, ImageDraw, ImageOps, ImageTk
 
 from .gui_state import (
     SelectionWorkspace,
@@ -40,30 +41,40 @@ from .preference_controls import (
 )
 
 
-# Palette: warm paper, ink-blue navigation, muted gold accents.
-BG = "#F4F1E9"
-CARD = "#FFFEFA"
-INK = "#172033"
-MUTED = "#697386"
-LINE = "#E4DED1"
-NAVY = "#152239"
-NAVY_LIGHT = "#223652"
-NAVY_SOFT = "#30486A"
-GOLD = "#D6A449"
-GOLD_DARK = "#8B6116"
-GOLD_PALE = "#FFF1D6"
-TEAL = "#0F766E"
-TEAL_DARK = "#0B5C55"
-TEAL_PALE = "#DDF1EC"
-CORAL = "#B8483F"
-CORAL_PALE = "#FDE4E0"
-BLUE = "#2F6094"
-SLIDER_TROUGH = "#30486A"
+# Apple-inspired light appearance: cool neutral surfaces, white floating
+# cards, continuous-corner silhouettes, restrained shadows and system colour.
+BG = "#F5F5F7"
+SIDEBAR = "#ECEFF4"
+CARD = "#FFFFFF"
+INK = "#1D1D1F"
+MUTED = "#6E6E73"
+TERTIARY = "#86868B"
+LINE = "#D2D2D7"
+LINE_SOFT = "#E7E8ED"
+ACCENT = "#0071E3"
+ACCENT_HOVER = "#0077ED"
+ACCENT_DARK = "#005BB5"
+ACCENT_PALE = "#EAF3FF"
+GREEN = "#34C759"
+GREEN_TEXT = "#18833B"
+GREEN_DARK = "#248A3D"
+GREEN_PALE = "#E8F8ED"
+ORANGE = "#FF9500"
+ORANGE_TEXT = "#9A5B00"
+ORANGE_PALE = "#FFF4E0"
+RED = "#FF453A"
+RED_TEXT = "#C4261D"
+RED_PALE = "#FFEAE8"
+PINK = "#FF375F"
+PURPLE = "#5E5CE6"
+SEGMENT_BG = "#E8E8ED"
+SLIDER_TROUGH = "#D2D2D7"
+SHADOW = "#E4E7EE"
 FONT = "Microsoft YaHei UI"
-NUM_FONT = "Georgia"
+NUM_FONT = "Segoe UI Variable Display"
 
-CARD_W = 166
-CARD_H = 188
+CARD_W = 174
+CARD_H = 196
 CARD_GAP = 10
 GALLERY_COLS = 6
 
@@ -83,6 +94,276 @@ def _enable_dpi_awareness() -> None:
 
 def _font(size: int, weight: str = "normal", family: str | None = None):
     return (family or FONT, size, weight)
+
+
+def _rounded_points(x1, y1, x2, y2, radius):
+    radius = max(0.0, min(radius, (x2 - x1) / 2.0, (y2 - y1) / 2.0))
+    return [
+        x1 + radius, y1, x2 - radius, y1, x2, y1, x2, y1 + radius,
+        x2, y2 - radius, x2, y2, x2 - radius, y2, x1 + radius, y2,
+        x1, y2, x1, y2 - radius, x1, y1 + radius, x1, y1,
+    ]
+
+
+def _round_rect(canvas, x1, y1, x2, y2, radius, *, fill, outline="",
+                width=1, tags=()):
+    """Smooth rounded rectangle drawn directly on a Tk canvas."""
+    return canvas.create_polygon(
+        _rounded_points(x1, y1, x2, y2, radius), smooth=True, splinesteps=36,
+        fill=fill, outline=outline, width=width, tags=tags,
+    )
+
+
+class RoundedCard(tk.Canvas):
+    """A white floating surface with continuous-style corners and soft shadow."""
+
+    SHADOW_EXTENT = 6
+
+    def __init__(self, parent, *, fill=CARD, radius=24, padding=(20, 16),
+                 shadow=True, parent_bg=None, outline="", outline_width=1,
+                 width=100):
+        background = parent_bg or parent.cget("bg")
+        super().__init__(parent, bg=background, highlightthickness=0, bd=0,
+                         height=80, width=width)
+        self.fill = fill
+        self.radius = radius
+        self.pad_x, self.pad_y = padding
+        self.shadow = shadow
+        self.outline = outline
+        self.outline_width = outline_width
+        self.inner = tk.Frame(self, bg=fill)
+        self._window = self.create_window(
+            self.pad_x, self.pad_y, window=self.inner, anchor="nw",
+        )
+        self.inner.bind("<Configure>", self._inner_changed)
+        self.bind("<Configure>", self._canvas_changed)
+
+    def _inner_changed(self, _event=None):
+        wanted = (self.inner.winfo_reqheight() + 2 * self.pad_y
+                  + self.SHADOW_EXTENT)
+        if int(float(self.cget("height"))) != wanted:
+            self.configure(height=wanted)
+        self._redraw()
+
+    def _canvas_changed(self, event):
+        width = max(1, event.width - 2 * self.pad_x)
+        height = max(1, event.height - 2 * self.pad_y - self.SHADOW_EXTENT)
+        self.coords(self._window, self.pad_x, self.pad_y)
+        self.itemconfigure(self._window, width=width, height=height)
+        self._redraw(event.width, event.height)
+
+    def _redraw(self, width=None, height=None):
+        width = width or self.winfo_width()
+        height = height or self.winfo_height()
+        self.delete("card_chrome")
+        if width < 8 or height < 8:
+            return
+        bottom = height - self.SHADOW_EXTENT
+        if self.shadow:
+            _round_rect(self, 4, 6, width - 3, height - 2, self.radius + 1,
+                        fill=SHADOW, tags="card_chrome")
+            _round_rect(self, 2, 3, width - 2, height - 4, self.radius,
+                        fill="#EEF0F4", tags="card_chrome")
+        _round_rect(self, 1, 1, width - 2, bottom, self.radius, fill=self.fill,
+                    outline=self.outline, width=self.outline_width,
+                    tags="card_chrome")
+        self.tag_lower("card_chrome")
+
+
+class Pill(tk.Canvas):
+    """Small capsule label for semantic status badges."""
+
+    def __init__(self, parent, text="", *, fill="#F2F2F7", text_color=MUTED,
+                 font=None, padx=10, pady=4, parent_bg=None):
+        super().__init__(parent, bg=parent_bg or parent.cget("bg"),
+                         highlightthickness=0, bd=0, height=24, width=30)
+        self._font = font or _font(8, "bold")
+        self._padx, self._pady = padx, pady
+        self._text, self._fill, self._text_color = text, fill, text_color
+        self.set(text, fill, text_color)
+
+    def set(self, text=None, fill=None, text_color=None, font=None):
+        if text is not None:
+            self._text = str(text)
+        if fill is not None:
+            self._fill = fill
+        if text_color is not None:
+            self._text_color = text_color
+        if font is not None:
+            self._font = font
+        metrics = tkfont.Font(root=self, font=self._font)
+        text_w = metrics.measure(self._text)
+        text_h = metrics.metrics("linespace")
+        width, height = text_w + 2 * self._padx, text_h + 2 * self._pady
+        self.configure(width=width, height=height)
+        self.delete("all")
+        _round_rect(self, 0.5, 0.5, width - 0.5, height - 0.5,
+                    height / 2.0, fill=self._fill)
+        self.create_text(width / 2.0, height / 2.0, text=self._text,
+                         fill=self._text_color, font=self._font)
+
+
+class PillButton(tk.Canvas):
+    """Rounded push button with hover/press feedback and tk Button.invoke()."""
+
+    def __init__(self, parent, text, command, *, fill=ACCENT,
+                 text_color="#FFFFFF", hover_fill=None, font=None,
+                 radius=14, padx=16, pady=8, width=None, height=None,
+                 outline="", parent_bg=None, shadow=False):
+        self._font = font or _font(10, "bold")
+        metrics = tkfont.Font(root=parent, font=self._font)
+        text_w = metrics.measure(text)
+        text_h = metrics.metrics("linespace")
+        height = height or (text_h + 2 * pady)
+        width = width or (text_w + 2 * padx)
+        super().__init__(parent, width=width, height=height,
+                         bg=parent_bg or parent.cget("bg"), highlightthickness=0,
+                         bd=0, cursor="hand2", takefocus=1)
+        self._command = command
+        self._text = text
+        self._fill = fill
+        self._text_color = text_color
+        self._hover_fill = hover_fill or fill
+        self._normal_fill = fill
+        self._normal_hover = self._hover_fill
+        self._radius = radius
+        self._outline = outline
+        self._shadow = shadow
+        self._hovered = False
+        self._enabled = True
+        self.bind("<Configure>", lambda _e: self._redraw())
+        self.bind("<Enter>", self._on_enter)
+        self.bind("<Leave>", self._on_leave)
+        self.bind("<ButtonRelease-1>", self._on_click)
+        self.bind("<Return>", lambda _e: self.invoke())
+        self.bind("<space>", lambda _e: self.invoke())
+
+    def invoke(self):
+        if self._enabled and self._command is not None:
+            return self._command()
+        return None
+
+    def set_style(self, *, fill=None, text_color=None, hover_fill=None,
+                  outline=None, enabled=None):
+        if fill is not None:
+            self._normal_fill = fill
+        if text_color is not None:
+            self._text_color = text_color
+        if hover_fill is not None:
+            self._normal_hover = hover_fill
+        elif fill is not None:
+            self._normal_hover = fill
+        if outline is not None:
+            self._outline = outline
+        if enabled is not None:
+            self._enabled = bool(enabled)
+        self._hovered = False
+        self._redraw()
+
+    def _on_enter(self, _event=None):
+        self._hovered = True
+        self._redraw()
+
+    def _on_leave(self, _event=None):
+        self._hovered = False
+        self._redraw()
+
+    def _on_click(self, event):
+        # A press released inside the widget invokes it, like a native button.
+        if 0 <= event.x <= self.winfo_width() and 0 <= event.y <= self.winfo_height():
+            self.invoke()
+
+    def _redraw(self):
+        width = max(self.winfo_width(), int(float(self.cget("width"))))
+        height = max(self.winfo_height(), int(float(self.cget("height"))))
+        self.delete("all")
+        background = self.cget("bg")
+        if self._shadow:
+            _round_rect(self, 2, 4, width - 2, height - 1, self._radius,
+                        fill="#DDE3EF")
+        if self._hovered and self._enabled:
+            current_fill = self._normal_hover
+        else:
+            current_fill = self._normal_fill
+        if not self._enabled:
+            current_fill, text_color = "#D9D9DE", "#98989D"
+        else:
+            text_color = self._text_color
+        _round_rect(self, 0.5, 0.5, width - 0.5,
+                    height - (4 if self._shadow else 0.5), self._radius,
+                    fill=current_fill, outline=self._outline,
+                    width=1 if self._outline else 0)
+        self.create_text(width / 2.0, (height - (4 if self._shadow else 0)) / 2.0,
+                         text=self._text, fill=text_color, font=self._font)
+
+
+class AppleSlider(tk.Canvas):
+    """Minimal system-style slider with a circular white thumb and blue fill."""
+
+    def __init__(self, parent, name, variable, command, *, minimum=MIN_EMPHASIS,
+                 maximum=MAX_EMPHASIS, width=270, height=30, parent_bg=None):
+        super().__init__(parent, width=width, height=height,
+                         bg=parent_bg or parent.cget("bg"), highlightthickness=0,
+                         bd=0, cursor="hand2", takefocus=1)
+        self._name = name
+        self._variable = variable
+        self._command = command
+        self._min, self._max = float(minimum), float(maximum)
+        self._value = float(variable.get())
+        self._pad = 10.0
+        self.bind("<Configure>", lambda _e: self._redraw())
+        self.bind("<Button-1>", self._on_pointer)
+        self.bind("<B1-Motion>", self._on_pointer)
+        self.bind("<ButtonRelease-1>", self._on_release)
+        self.bind("<Left>", lambda _e: self.step(-0.05))
+        self.bind("<Right>", lambda _e: self.step(0.05))
+
+    def _x_for(self, value):
+        width = max(self.winfo_width(), int(float(self.cget("width"))))
+        self._pad = 10.0
+        return self._pad + (value - self._min) / (self._max - self._min) * (width - 2 * self._pad)
+
+    def set_value(self, value, *, notify=False):
+        value = round(max(self._min, min(self._max, float(value))) / 0.05) * 0.05
+        value = round(value, 2)
+        self._value = value
+        if abs(float(self._variable.get()) - value) > 1e-9:
+            self._variable.set(value)
+        self._redraw()
+        if notify and self._command is not None:
+            self._command(self._name, value)
+
+    def step(self, delta):
+        self.set_value(self._value + delta, notify=True)
+        return "break"
+
+    def _on_pointer(self, event):
+        width = max(self.winfo_width(), int(float(self.cget("width"))))
+        x = max(self._pad, min(width - self._pad, event.x))
+        raw = self._min + (x - self._pad) / (width - 2 * self._pad) * (self._max - self._min)
+        self.set_value(raw, notify=True)
+
+    def _on_release(self, _event):
+        self.focus_set()
+
+    def _redraw(self):
+        width = max(self.winfo_width(), int(float(self.cget("width"))))
+        height = max(self.winfo_height(), int(float(self.cget("height"))))
+        self.delete("all")
+        cy = height / 2.0
+        x0, x1 = self._pad, width - self._pad
+        _round_rect(self, x0, cy - 2.0, x1, cy + 2.0, 2.0, fill=SLIDER_TROUGH)
+        zero_x = self._x_for(0.0)
+        knob_x = self._x_for(self._value)
+        if abs(knob_x - zero_x) > 1.2:
+            left, right = sorted((zero_x, knob_x))
+            fill = ACCENT if self._value >= 0 else PINK
+            _round_rect(self, left, cy - 2.0, right, cy + 2.0, 2.0, fill=fill)
+        # Soft drop shadow under the white thumb, then the thumb itself.
+        self.create_oval(knob_x - 10, cy - 8, knob_x + 10, cy + 12,
+                         fill="#D6D8DF", outline="")
+        self.create_oval(knob_x - 9, cy - 9, knob_x + 9, cy + 9,
+                         fill="#FFFFFF", outline="#D2D2D7", width=1)
 
 
 class SpsApp(tk.Tk):
@@ -105,7 +386,9 @@ class SpsApp(tk.Tk):
         x = max(0, (screen_w - width) // 2)
         y = max(0, (screen_h - height) // 2)
         self.geometry(f"{width}x{height}+{x}+{y}")
-        self.minsize(min(1320, width), min(780, height))
+        # Keep the six-column gallery and the full control stack legible; this
+        # is also a hard lower bound for accidental or automated shrinking.
+        self.minsize(min(1456, width), min(930, height))
         self.configure(bg=BG)
         self.option_add("*Font", (FONT, 10))
         self.option_add("*TCombobox*Listbox.font", (FONT, 10))
@@ -135,9 +418,8 @@ class SpsApp(tk.Tk):
         self._cards: dict[str, tk.Frame] = {}
         self._slider_vars: dict[str, tk.DoubleVar] = {}
         self._slider_value_labels: dict[str, tk.Label] = {}
-        self._preset_buttons: dict[str, tk.Button] = {}
+        self._preset_buttons: dict[str, PillButton] = {}
         self._pending_rescore: str | None = None
-        self._suppress_slider = False
         self._detail_children: list[tk.Widget] = []
 
         self._build_styles()
@@ -170,138 +452,143 @@ class SpsApp(tk.Tk):
         except tk.TclError:
             pass
         style.configure(
-            "SPS.TCombobox", fieldbackground=NAVY_LIGHT, background=NAVY_LIGHT,
-            foreground="#FFFFFF", arrowcolor=GOLD, bordercolor=NAVY_SOFT,
-            lightcolor=NAVY_SOFT, darkcolor=NAVY_SOFT, padding=6,
+            "SPS.TCombobox", fieldbackground="#FFFFFF", background="#FFFFFF",
+            foreground=INK, arrowcolor=MUTED, bordercolor=LINE,
+            lightcolor=LINE, darkcolor=LINE, padding=6,
+            selectbackground="#FFFFFF", selectforeground=INK,
         )
         style.map(
             "SPS.TCombobox",
-            fieldbackground=[("readonly", NAVY_LIGHT)],
-            foreground=[("readonly", "#FFFFFF")],
-            selectbackground=[("readonly", NAVY_LIGHT)],
-            selectforeground=[("readonly", "#FFFFFF")],
+            fieldbackground=[("readonly", "#FFFFFF")],
+            foreground=[("readonly", INK)],
+            selectbackground=[("readonly", "#FFFFFF")],
+            selectforeground=[("readonly", INK)],
         )
 
     def _button(
         self, parent, text: str, command, *, bg: str, fg: str,
         hover: str | None = None, size: int = 10, bold: bool = True,
         padx: int = 12, pady: int = 7, **kwargs,
-    ) -> tk.Button:
-        button = tk.Button(
-            parent, text=text, command=command, bg=bg, fg=fg,
-            activebackground=hover or bg, activeforeground=fg,
-            relief="flat", bd=0, highlightthickness=0, cursor="hand2",
-            font=_font(size, "bold" if bold else "normal"),
-            padx=padx, pady=pady, **kwargs,
+    ) -> PillButton:
+        """Compatibility wrapper returning an Apple-style capsule button."""
+        parent_bg = kwargs.pop("parent_bg", None) or parent.cget("bg")
+        radius = kwargs.pop("radius", 15)
+        outline = kwargs.pop("outline", "")
+        shadow = kwargs.pop("shadow", False)
+        return PillButton(
+            parent, text, command, fill=bg, text_color=fg,
+            hover_fill=hover or bg, font=_font(size, "bold" if bold else "normal"),
+            radius=radius, padx=padx, pady=pady, parent_bg=parent_bg,
+            outline=outline, shadow=shadow, **kwargs,
         )
-        if hover:
-            button.bind("<Enter>", lambda _e: button.configure(bg=hover))
-            button.bind("<Leave>", lambda _e: button.configure(bg=bg))
-        return button
 
     # ------------------------------------------------------------------ #
     # Chrome: header, sidebar, main skeleton
     # ------------------------------------------------------------------ #
     def _build_header(self) -> None:
-        header = tk.Frame(self, bg=CARD, height=78)
+        header = tk.Frame(self, bg=BG, height=82)
         header.pack(fill="x")
         header.pack_propagate(False)
-        left = tk.Frame(header, bg=CARD)
-        left.pack(side="left", padx=24, pady=10)
-        mark = tk.Canvas(left, width=40, height=40, bg=CARD, highlightthickness=0)
-        mark.pack(side="left", padx=(0, 12))
-        mark.create_oval(2, 2, 38, 38, fill=NAVY, outline=NAVY)
-        mark.create_oval(11, 11, 29, 29, fill=GOLD, outline=GOLD)
-        mark.create_oval(16, 16, 24, 24, fill=NAVY, outline=NAVY)
-        mark.create_oval(26, 8, 31, 13, fill=CARD, outline=CARD)
-        title_box = tk.Frame(left, bg=CARD)
+        left = tk.Frame(header, bg=BG)
+        left.pack(side="left", padx=26, pady=8)
+        icon = asset_path("app_icon.png")
+        if icon:
+            self._brand_icon = ImageTk.PhotoImage(
+                Image.open(icon).convert("RGBA").resize((42, 42), Image.Resampling.LANCZOS)
+            )
+            tk.Label(left, image=self._brand_icon, bg=BG, bd=0).pack(side="left", padx=(0, 12))
+        title_box = tk.Frame(left, bg=BG)
         title_box.pack(side="left")
-        tk.Label(title_box, text="SPS · 智能选片工作台", bg=CARD, fg=INK,
-                 font=_font(17, "bold")).pack(anchor="w")
-        tk.Label(title_box, text="组照相对偏好  ·  可解释  ·  可控选片",
-                 bg=CARD, fg=MUTED, font=_font(9)).pack(anchor="w", pady=(2, 0))
-        right = tk.Frame(header, bg=CARD)
-        right.pack(side="right", padx=24)
+        tk.Label(title_box, text="SPS  智能选片", bg=BG, fg=INK,
+                 font=_font(18, "bold", NUM_FONT)).pack(anchor="w")
+        tk.Label(title_box, text="让每一张好照片，都被公平地看见",
+                 bg=BG, fg=MUTED, font=_font(9)).pack(anchor="w", pady=(0, 0))
+        right = tk.Frame(header, bg=BG)
+        right.pack(side="right", padx=26)
         feature_count = len(self.workspace.model.feature_names)
-        tk.Label(right, text="●  离线模型已加载", bg=CARD, fg=TEAL,
-                 font=_font(9, "bold")).pack(side="right", padx=(0, 12))
+        Pill(right, "●  离线模型已加载", fill=GREEN_PALE, text_color=GREEN_TEXT,
+             parent_bg=BG, padx=11, pady=5).pack(side="right", padx=(12, 0))
         tk.Label(right, text=f"偏好排序器  ·  {feature_count} 维特征  ·  {feature_count} 个可学习权重",
-                 bg=CARD, fg=MUTED, font=_font(9)).pack(side="right")
-        tk.Frame(self, bg=LINE, height=1).pack(fill="x")
+                 bg=BG, fg=MUTED, font=_font(9)).pack(side="right")
+        tk.Frame(self, bg=LINE_SOFT, height=1).pack(fill="x")
 
     def _section_label(self, parent, zh: str, en: str) -> None:
-        row = tk.Frame(parent, bg=NAVY)
-        row.pack(fill="x", padx=24, pady=(18, 8))
-        tk.Label(row, text=zh, bg=NAVY, fg="#FFFFFF",
-                 font=_font(11, "bold")).pack(side="left")
-        tk.Label(row, text="  " + en, bg=NAVY, fg=GOLD,
-                 font=_font(8, "bold")).pack(side="left", pady=(3, 0))
+        row = tk.Frame(parent, bg=SIDEBAR)
+        row.pack(fill="x", padx=24, pady=(16, 8))
+        tk.Label(row, text=zh, bg=SIDEBAR, fg=INK,
+                 font=_font(12, "bold")).pack(side="left")
+        tk.Label(row, text="  " + en, bg=SIDEBAR, fg=TERTIARY,
+                 font=_font(8, "bold")).pack(side="left", pady=(4, 0))
 
     def _build_sidebar(self, body: tk.Frame) -> None:
-        side = tk.Frame(body, bg=NAVY, width=326)
+        side = tk.Frame(body, bg=SIDEBAR, width=310)
         side.pack(side="left", fill="y")
         side.pack_propagate(False)
         self.sidebar = side
+        self._slider_widgets: dict[str, AppleSlider] = {}
 
         # Bottom actions are packed first so they stay visible.
-        bottom = tk.Frame(side, bg=NAVY)
+        bottom = tk.Frame(side, bg=SIDEBAR)
         bottom.pack(side="bottom", fill="x", padx=24, pady=(8, 18))
         self.export_all_button = self._button(
-            bottom, "导出整批排序 CSV", self._export_all, bg=GOLD, fg=NAVY,
-            hover="#E5B65D", padx=12, pady=9,
+            bottom, "导出整批排序 CSV", self._export_all, bg=ACCENT, fg="#FFFFFF",
+            hover=ACCENT_HOVER, padx=12, pady=9, shadow=True, size=10,
         )
         self.export_all_button.pack(fill="x")
         self.export_one_button = self._button(
             bottom, "导出当前组 CSV", self._export_current,
-            bg=NAVY_LIGHT, fg="#E7ECF4", hover=NAVY_SOFT, size=9, pady=6,
+            bg="#FFFFFF", fg=INK, hover="#F7F8FB", size=9, pady=7,
+            outline=LINE,
         )
-        self.export_one_button.pack(fill="x", pady=(7, 0))
+        self.export_one_button.pack(fill="x", pady=(8, 0))
         self.side_status = tk.Label(
-            bottom, text="", bg=NAVY, fg="#AFC0D6", font=_font(8),
-            wraplength=270, justify="left", anchor="w",
+            bottom, text="", bg=SIDEBAR, fg=MUTED, font=_font(8),
+            wraplength=262, justify="left", anchor="w",
         )
-        self.side_status.pack(fill="x", pady=(8, 0))
+        self.side_status.pack(fill="x", pady=(9, 0))
 
         # Data selection.
         self._section_label(side, "数据", "DATASET")
         self.open_button = self._button(
-            side, "打开组照目录…", self._choose_root, bg=GOLD, fg=NAVY,
-            hover="#E5B65D", padx=12, pady=8,
+            side, "打开组照目录…", self._choose_root, bg=ACCENT, fg="#FFFFFF",
+            hover=ACCENT_HOVER, padx=12, pady=8, shadow=True,
         )
         self.open_button.pack(fill="x", padx=24)
         self.dataset_name = tk.Label(
-            side, text="尚未载入", bg=NAVY, fg="#FFFFFF",
-            font=_font(10, "bold"), anchor="w",
+            side, text="尚未载入", bg=SIDEBAR, fg=INK,
+            font=_font(11, "bold"), anchor="w",
         )
-        self.dataset_name.pack(fill="x", padx=24, pady=(9, 0))
+        self.dataset_name.pack(fill="x", padx=24, pady=(10, 0))
         self.dataset_meta = tk.Label(
-            side, text="", bg=NAVY, fg="#AFC0D6", font=_font(8),
-            anchor="w", justify="left", wraplength=278,
+            side, text="", bg=SIDEBAR, fg=MUTED, font=_font(8),
+            anchor="w", justify="left", wraplength=262,
         )
         self.dataset_meta.pack(fill="x", padx=24, pady=(2, 0))
-        group_row = tk.Frame(side, bg=NAVY)
+        group_row = tk.Frame(side, bg=SIDEBAR)
         group_row.pack(fill="x", padx=24, pady=(10, 0))
         self.prev_group_button = self._button(
-            group_row, "‹", lambda: self._step_group(-1), bg=NAVY_LIGHT,
-            fg="#FFFFFF", hover=NAVY_SOFT, size=13, padx=9, pady=2,
+            group_row, "‹", lambda: self._step_group(-1), bg="#FFFFFF",
+            fg=INK, hover="#F7F8FB", size=13, padx=9, pady=3,
+            outline=LINE, radius=12,
         )
         self.prev_group_button.pack(side="left")
         self.group_var = tk.StringVar()
         self.group_combo = ttk.Combobox(
             group_row, textvariable=self.group_var, state="readonly",
-            style="SPS.TCombobox", width=16, font=_font(10, "bold"),
+            style="SPS.TCombobox", width=15, font=_font(10, "bold"),
         )
         self.group_combo.pack(side="left", fill="x", expand=True, padx=6)
         self.group_combo.bind("<<ComboboxSelected>>", self._on_group_combo)
         self.next_group_button = self._button(
-            group_row, "›", lambda: self._step_group(1), bg=NAVY_LIGHT,
-            fg="#FFFFFF", hover=NAVY_SOFT, size=13, padx=9, pady=2,
+            group_row, "›", lambda: self._step_group(1), bg="#FFFFFF",
+            fg=INK, hover="#F7F8FB", size=13, padx=9, pady=3,
+            outline=LINE, radius=12,
         )
         self.next_group_button.pack(side="right")
 
         # Preference controls.
         self._section_label(side, "偏好控制", "CONTROLS")
-        preset_grid = tk.Frame(side, bg=NAVY)
+        preset_grid = tk.Frame(side, bg=SIDEBAR)
         preset_grid.pack(fill="x", padx=24)
         short_labels = {
             "balanced": "均衡默认", "detail_focus": "清晰细节",
@@ -310,104 +597,102 @@ class SpsApp(tk.Tk):
         for index, key in enumerate(("balanced", "detail_focus", "composition_focus", "vivid_color")):
             button = self._button(
                 preset_grid, short_labels[key], lambda k=key: self._apply_preset(k),
-                bg=NAVY_LIGHT, fg="#DDE5F0", hover=None, size=9,
-                padx=6, pady=5,
+                bg="#FFFFFF", fg=INK, hover="#F7F8FB", size=9,
+                padx=6, pady=5, radius=12,
             )
-            button.bind("<Enter>", lambda _e, k=key: self._hover_preset(k, True))
-            button.bind("<Leave>", lambda _e, k=key: self._hover_preset(k, False))
             button.grid(row=index // 2, column=index % 2, sticky="ew", padx=3, pady=3)
             self._preset_buttons[key] = button
         preset_grid.grid_columnconfigure(0, weight=1)
         preset_grid.grid_columnconfigure(1, weight=1)
 
-        sliders = tk.Frame(side, bg=NAVY)
-        sliders.pack(fill="x", padx=24, pady=(9, 0))
+        sliders = tk.Frame(side, bg=SIDEBAR)
+        sliders.pack(fill="x", padx=24, pady=(8, 0))
         for name in CONTROL_ORDER:
-            block = tk.Frame(sliders, bg=NAVY)
-            block.pack(fill="x", pady=(4, 1))
-            head = tk.Frame(block, bg=NAVY)
+            block = tk.Frame(sliders, bg=SIDEBAR)
+            block.pack(fill="x", pady=(3, 0))
+            head = tk.Frame(block, bg=SIDEBAR)
             head.pack(fill="x")
-            tk.Label(head, text=CONTROL_LABELS[name], bg=NAVY, fg="#FFFFFF",
+            tk.Label(head, text=CONTROL_LABELS[name], bg=SIDEBAR, fg=INK,
                      font=_font(9, "bold")).pack(side="left")
-            value_label = tk.Label(head, text="×1.00", bg=NAVY, fg=GOLD,
+            value_label = tk.Label(head, text="×1.00", bg=SIDEBAR, fg=ACCENT_DARK,
                                    font=_font(9, "bold"))
             value_label.pack(side="right")
             self._slider_value_labels[name] = value_label
             variable = tk.DoubleVar(value=1.0)
             self._slider_vars[name] = variable
-            variable.trace_add("write", lambda *_args, n=name: self._on_slider_changed(n))
-            scale = tk.Scale(
-                block, from_=MIN_EMPHASIS, to=MAX_EMPHASIS, resolution=0.05,
-                orient="horizontal", variable=variable, showvalue=False,
-                bg=NAVY, troughcolor=SLIDER_TROUGH, activebackground=GOLD,
-                highlightthickness=0, bd=0, sliderrelief="flat", sliderlength=17,
-                width=9, length=272,
+            slider = AppleSlider(
+                block, name, variable, self._on_slider_changed, width=262,
+                parent_bg=SIDEBAR,
             )
-            scale.pack(fill="x", pady=(1, 0))
+            slider.pack(fill="x", pady=(0, 0))
+            self._slider_widgets[name] = slider
         tk.Label(
-            sliders, text="1 默认  ·  0 关闭  ·  负值反转",
-            bg=NAVY, fg="#9FB2CA", font=_font(8), anchor="w",
-        ).pack(fill="x", pady=(5, 0))
+            sliders, text="1 默认   ·   0 关闭   ·   负值反转",
+            bg=SIDEBAR, fg=MUTED, font=_font(8), anchor="w",
+        ).pack(fill="x", pady=(4, 0))
         self.reset_button = self._button(
-            side, "恢复训练默认", self._reset_controls, bg=NAVY,
-            fg="#DDE5F0", hover=NAVY_LIGHT, size=9, pady=5,
+            side, "恢复训练默认", self._reset_controls, bg="#E1E6EF",
+            fg=ACCENT_DARK, hover="#D7DFEB", size=9, pady=6, radius=12,
         )
-        self.reset_button.pack(fill="x", padx=24, pady=(6, 0))
+        self.reset_button.pack(fill="x", padx=24, pady=(7, 0))
 
     def _build_main(self, body: tk.Frame) -> None:
         main = tk.Frame(body, bg=BG)
         main.pack(side="left", fill="both", expand=True)
         self.main = main
         header = tk.Frame(main, bg=BG)
-        header.pack(fill="x", padx=24, pady=(15, 0))
-        self.group_title = tk.Label(header, text="智能选片", bg=BG, fg=INK, font=_font(19, "bold"))
+        header.pack(fill="x", padx=26, pady=(10, 0))
+        self.group_title = tk.Label(header, text="智能选片", bg=BG, fg=INK,
+                                    font=_font(23, "bold", NUM_FONT))
         self.group_title.pack(side="left")
-        self.group_subtitle = tk.Label(header, text="请选择组照目录", bg=BG, fg=MUTED, font=_font(9))
-        self.group_subtitle.pack(side="left", padx=(12, 0), pady=(7, 0))
-        self.control_badge = tk.Label(
-            header, text="预设：均衡（训练默认）", bg="#E6EBF3", fg=NAVY,
-            font=_font(9, "bold"), padx=11, pady=4,
+        self.group_subtitle = tk.Label(header, text="请选择组照目录", bg=BG, fg=MUTED,
+                                       font=_font(9))
+        self.group_subtitle.pack(side="left", padx=(13, 0), pady=(9, 0))
+        self.control_badge = Pill(
+            header, "预设：均衡（训练默认）", fill=ACCENT_PALE, text_color=ACCENT_DARK,
+            parent_bg=BG, padx=12, pady=5,
         )
-        self.control_badge.pack(side="right", pady=(3, 0))
+        self.control_badge.pack(side="right", pady=(4, 0))
 
-        # Result summary card.
-        self.summary = tk.Frame(main, bg=CARD, highlightbackground=LINE, highlightthickness=1)
-        self.summary.pack(fill="x", padx=24, pady=(11, 0))
-        self.summary_accent = tk.Frame(self.summary, bg=TEAL, width=5)
-        self.summary_accent.pack(side="left", fill="y")
-        top_box = tk.Frame(self.summary, bg=CARD)
-        top_box.pack(side="left", padx=(17, 20), pady=12)
-        tk.Label(top_box, text="系统首选  /  TOP PICK", bg=CARD, fg=MUTED,
+        # Result summary: a floating white card with restrained depth.
+        self.summary = RoundedCard(
+            main, fill=CARD, radius=26, padding=(22, 14), parent_bg=BG, shadow=True,
+        )
+        self.summary.pack(fill="x", padx=26, pady=(8, 0))
+        surface = self.summary.inner
+        top_box = tk.Frame(surface, bg=CARD)
+        top_box.pack(side="left", padx=(0, 22), pady=1)
+        tk.Label(top_box, text="系统首选  ·  TOP PICK", bg=CARD, fg=MUTED,
                  font=_font(8, "bold")).pack(anchor="w")
-        self.top_id_label = tk.Label(top_box, text="—", bg=CARD, fg=NAVY,
-                                     font=_font(31, "bold", NUM_FONT))
+        self.top_id_label = tk.Label(top_box, text="—", bg=CARD, fg=ACCENT,
+                                     font=_font(40, "bold", NUM_FONT))
         self.top_id_label.pack(anchor="w", pady=(0, 0))
-        tk.Frame(self.summary, bg=LINE, width=1).pack(side="left", fill="y", pady=16)
-        info = tk.Frame(self.summary, bg=CARD)
-        info.pack(side="left", fill="both", expand=True, padx=20, pady=13)
+        tk.Frame(surface, bg=LINE_SOFT, width=1).pack(side="left", fill="y", pady=8)
+        info = tk.Frame(surface, bg=CARD)
+        info.pack(side="left", fill="both", expand=True, padx=(22, 0), pady=(1, 1))
         self.lead_label = tk.Label(info, text="等待分析…", bg=CARD, fg=INK,
-                                   font=_font(13, "bold"), anchor="w")
+                                   font=_font(15, "bold"), anchor="w")
         self.lead_label.pack(fill="x")
         self.margin_detail = tk.Label(info, text="", bg=CARD, fg=MUTED,
                                       font=_font(9), anchor="w")
-        self.margin_detail.pack(fill="x", pady=(3, 6))
+        self.margin_detail.pack(fill="x", pady=(4, 8))
         badges = tk.Frame(info, bg=CARD)
         badges.pack(fill="x")
-        self.margin_badge = tk.Label(badges, bg="#EEF0F3", fg=MUTED, font=_font(8, "bold"), padx=9, pady=3)
+        self.margin_badge = Pill(badges, "分差提示", fill="#F2F2F7", text_color=MUTED, parent_bg=CARD)
         self.margin_badge.pack(side="left")
-        self.stability_badge = tk.Label(badges, bg="#EEF0F3", fg=MUTED, font=_font(8, "bold"), padx=9, pady=3)
+        self.stability_badge = Pill(badges, "重训共识", fill="#F2F2F7", text_color=MUTED, parent_bg=CARD)
         self.stability_badge.pack(side="left", padx=(8, 0))
-        self.review_badge = tk.Label(badges, bg=TEAL_PALE, fg=TEAL_DARK, font=_font(8, "bold"), padx=9, pady=3)
+        self.review_badge = Pill(badges, "提示", fill=GREEN_PALE, text_color=GREEN_TEXT, parent_bg=CARD)
         self.review_badge.pack(side="left", padx=(8, 0))
 
         # Candidate gallery.
         gallery_head = tk.Frame(main, bg=BG)
-        gallery_head.pack(fill="x", padx=24, pady=(12, 4))
-        tk.Label(gallery_head, text="候选排名", bg=BG, fg=INK, font=_font(12, "bold")).pack(side="left")
-        tk.Label(gallery_head, text="点击卡片查看该候选；高亮边框表示当前查看",
-                 bg=BG, fg=MUTED, font=_font(8)).pack(side="right", pady=(3, 0))
+        gallery_head.pack(fill="x", padx=28, pady=(10, 4))
+        tk.Label(gallery_head, text="候选排名", bg=BG, fg=INK, font=_font(13, "bold")).pack(side="left")
+        tk.Label(gallery_head, text="点击卡片查看详情   ·   蓝框为首选，靛框为当前查看",
+                 bg=BG, fg=TERTIARY, font=_font(8)).pack(side="right", pady=(3, 0))
         self.gallery_canvas = tk.Canvas(main, bg=BG, highlightthickness=0, height=CARD_H)
-        self.gallery_canvas.pack(fill="x", padx=24)
+        self.gallery_canvas.pack(fill="x", padx=26)
         self.gallery_inner = tk.Frame(self.gallery_canvas, bg=BG)
         self._gallery_window = self.gallery_canvas.create_window(
             (0, 0), window=self.gallery_inner, anchor="nw",
@@ -420,24 +705,27 @@ class SpsApp(tk.Tk):
 
         # Detail tabs.
         tabs = tk.Frame(main, bg=BG)
-        tabs.pack(fill="x", padx=24, pady=(8, 0))
-        self.tab_buttons: dict[str, tk.Button] = {}
+        tabs.pack(fill="x", padx=26, pady=(6, 0))
+        self.tab_buttons: dict[str, PillButton] = {}
         for key, text in (
             ("decision", "① 决策卡"),
             ("flip", "② 可控翻转"),
             ("review", "③ 复核与稳健性"),
         ):
             button = self._button(
-                tabs, text, lambda k=key: self._set_tab(k), bg=BG, fg=MUTED,
-                hover="#E8E3D8", size=10, padx=12, pady=6,
+                tabs, text, lambda k=key: self._set_tab(k), bg=SEGMENT_BG, fg=INK,
+                hover="#DEDFE5", size=9, padx=13, pady=6, radius=15,
             )
-            button.pack(side="left", padx=(0, 4))
+            button.pack(side="left", padx=(0, 7))
             self.tab_buttons[key] = button
-        self.detail_frame = tk.Frame(main, bg=CARD, highlightbackground=LINE, highlightthickness=1)
-        self.detail_frame.pack(fill="both", expand=True, padx=24, pady=(5, 6))
+        self.detail_card = RoundedCard(
+            main, fill=CARD, radius=24, padding=(8, 6), parent_bg=BG, shadow=True,
+        )
+        self.detail_card.pack(fill="both", expand=True, padx=26, pady=(6, 1))
+        self.detail_frame = self.detail_card.inner
         self.status_label = tk.Label(main, text="", bg=BG, fg=MUTED,
                                      font=_font(8), anchor="w")
-        self.status_label.pack(fill="x", padx=24, pady=(0, 5))
+        self.status_label.pack(fill="x", padx=28, pady=(1, 5))
         self._refresh_tab_buttons()
 
     # ------------------------------------------------------------------ #
@@ -508,9 +796,7 @@ class SpsApp(tk.Tk):
     # ------------------------------------------------------------------ #
     # Controls
     # ------------------------------------------------------------------ #
-    def _on_slider_changed(self, name: str) -> None:
-        if self._suppress_slider:
-            return
+    def _on_slider_changed(self, name: str, value: float) -> None:
         try:
             values = {key: round(float(var.get()), 3) for key, var in self._slider_vars.items()}
             self.controls = SelectionControls(values, name="custom")
@@ -523,12 +809,10 @@ class SpsApp(tk.Tk):
             self._pending_rescore = self.after(70, self._rescore_current)
 
     def _set_controls(self, controls: SelectionControls, *, rescore: bool = True) -> None:
-        self._suppress_slider = True
-        try:
-            for key, var in self._slider_vars.items():
-                var.set(float(controls.emphasis[key]))
-        finally:
-            self._suppress_slider = False
+        for key, var in self._slider_vars.items():
+            value = float(controls.emphasis[key])
+            var.set(value)
+            self._slider_widgets[key].set_value(value, notify=False)
         self.controls = controls
         self._update_control_visuals()
         if rescore:
@@ -544,19 +828,21 @@ class SpsApp(tk.Tk):
         key = preset_key_for(self.controls)
         for name, label in self._slider_value_labels.items():
             value = self.controls.emphasis[name]
-            label.configure(text=f"×{value:.2f}", fg=CORAL if value < 0 else (MUTED if value == 0 else GOLD))
+            label.configure(
+                text=f"×{value:.2f}",
+                fg=PINK if value < 0 else (MUTED if value == 0 else ACCENT_DARK),
+            )
         for preset, button in self._preset_buttons.items():
             active = preset == key
-            button.configure(
-                bg=GOLD if active else NAVY_LIGHT,
-                fg=NAVY if active else "#DDE5F0",
+            button.set_style(
+                fill=ACCENT if active else "#FFFFFF",
+                text_color="#FFFFFF" if active else INK,
+                hover_fill=ACCENT_HOVER if active else "#F7F8FB",
             )
-        self.control_badge.configure(text=describe_controls(self.controls))
-
-    def _hover_preset(self, key: str, entering: bool) -> None:
-        if preset_key_for(self.controls) == key:
-            return
-        self._preset_buttons[key].configure(bg=NAVY_SOFT if entering else NAVY_LIGHT)
+        self.control_badge.set(
+            text=describe_controls(self.controls), fill=ACCENT_PALE,
+            text_color=ACCENT_DARK,
+        )
 
     def _rescore_current(self) -> None:
         self._pending_rescore = None
@@ -585,8 +871,13 @@ class SpsApp(tk.Tk):
             with Image.open(path) as source:
                 image = ImageOps.exif_transpose(source).convert("RGB")
                 image = ImageOps.contain(image, (width, height), Image.Resampling.LANCZOS)
-                canvas = Image.new("RGB", (width, height), "#101827")
-                canvas.paste(image, ((width - image.width) // 2, (height - image.height) // 2))
+            # A rounded thumbnail on a dark photo-well, like a Photos tile.
+            canvas = Image.new("RGB", (width, height), CARD)
+            mask = Image.new("L", (width, height), 0)
+            ImageDraw.Draw(mask).rounded_rectangle((0, 0, width - 1, height - 1), radius=11, fill=255)
+            photo = Image.new("RGB", (width, height), "#1D1D1F")
+            photo.paste(image, ((width - image.width) // 2, (height - image.height) // 2))
+            canvas.paste(photo, (0, 0), mask)
             self._photo_cache[key] = ImageTk.PhotoImage(canvas)
         return self._photo_cache[key]
 
@@ -600,51 +891,58 @@ class SpsApp(tk.Tk):
         records = self.current_eval["records"]
         for index, record in enumerate(records):
             row, col = divmod(index, GALLERY_COLS)
-            is_top = record["rank"] == 1
-            selected = record["id"] == self.selected_id
-            border = GOLD if is_top else (BLUE if selected else LINE)
-            thickness = 2 if (selected or is_top) else 1
-            card = tk.Frame(
-                self.gallery_inner, bg=CARD, width=CARD_W, height=CARD_H,
-                highlightbackground=border, highlightthickness=thickness,
-                cursor="hand2",
+            card = tk.Canvas(
+                self.gallery_inner, bg=BG, width=CARD_W, height=CARD_H,
+                highlightthickness=0, bd=0, cursor="hand2",
             )
             card.grid(row=row, column=col, padx=CARD_GAP // 2, pady=(0, CARD_GAP), sticky="nw")
-            card.grid_propagate(False)
-            card.pack_propagate(False)
             self._cards[record["id"]] = card
-            top_line = tk.Frame(card, bg=CARD)
-            top_line.pack(fill="x", padx=9, pady=(6, 0))
-            badge_text = "NO.1  首选" if is_top else f"NO.{record['rank']}"
-            badge = tk.Label(
-                top_line, text=badge_text, bg=CARD,
-                fg=GOLD_DARK if is_top else MUTED, font=_font(8, "bold"),
-            )
-            badge.pack(side="left")
-            score_label = tk.Label(
-                top_line, text=f"{record['score']:+.3f}", bg=CARD,
-                fg=GOLD_DARK if is_top else MUTED, font=_font(8, "bold"),
-            )
-            score_label.pack(side="right")
-            photo = self._photo(record["path"], 142, 88)
-            image_label = tk.Label(card, image=photo, bg="#101827", bd=0)
-            image_label.image = photo
-            image_label.pack(padx=9, pady=(5, 4))
-            name_row = tk.Frame(card, bg=CARD)
-            name_row.pack(fill="x", padx=10)
-            name_label = tk.Label(
-                name_row, text=record["name"], bg=CARD, fg=INK,
-                font=_font(12, "bold"),
-            )
-            name_label.pack(side="left")
-            if is_top:
-                tk.Label(name_row, text="最佳", bg=TEAL_PALE, fg=TEAL_DARK,
-                         font=_font(7, "bold"), padx=5, pady=1).pack(side="right")
-            for widget in (card, top_line, badge, score_label, image_label, name_row, name_label):
-                widget.bind("<Button-1>", lambda _e, cid=record["id"]: self._select_candidate(cid))
+            self._draw_gallery_card(card, record)
+            card.bind("<Button-1>", lambda _e, cid=record["id"]: self._select_candidate(cid))
         rows = (len(records) + GALLERY_COLS - 1) // GALLERY_COLS
         height = rows * CARD_H + max(0, rows - 1) * CARD_GAP
         self.gallery_canvas.configure(height=height, scrollregion=(0, 0, 0, height))
+
+    def _draw_gallery_card(self, card: tk.Canvas, record: dict[str, Any]) -> None:
+        """Paint one macOS-style white photo tile directly on its canvas."""
+        card.delete("all")
+        width, height = CARD_W, CARD_H
+        is_top = record["rank"] == 1
+        selected = record["id"] == self.selected_id
+        bottom = height - 7
+        # Gentle layered shadow.
+        _round_rect(card, 4, 7, width - 4, height - 1, 21, fill="#E3E6ED")
+        _round_rect(card, 2, 4, width - 2, height - 4, 20, fill="#EEF0F4")
+        if is_top:
+            border, border_width, fill = ACCENT, 2, CARD
+        elif selected:
+            border, border_width, fill = PURPLE, 2, "#FAF9FF"
+        else:
+            border, border_width, fill = "#E5E6EC", 1, CARD
+        _round_rect(card, 1.5, 1.5, width - 1.5, bottom, 19,
+                    fill=fill, outline=border, width=border_width)
+        photo = self._photo(record["path"], 144, 92)
+        card.image_ref = photo
+        card.create_image(width / 2, 36, anchor="n", image=photo)
+        if is_top:
+            label = "NO.1  首选"
+            font = _font(8, "bold")
+            text_w = tkfont.Font(root=card, font=font).measure(label)
+            _round_rect(card, 12, 10, 12 + text_w + 14, 28, 9, fill=ACCENT)
+            card.create_text(12 + (text_w + 14) / 2, 19, text=label,
+                             fill="#FFFFFF", font=font)
+            score_color = ACCENT_DARK
+        else:
+            card.create_text(14, 19, anchor="w", text=f"NO.{record['rank']}",
+                             fill=PURPLE if selected else TERTIARY, font=_font(8, "bold"))
+            score_color = MUTED
+        card.create_text(width - 13, 19, anchor="e", text=f"{record['score']:+.3f}",
+                         fill=score_color, font=_font(9, "bold"))
+        card.create_text(14, 149, anchor="w", text=record["name"],
+                         fill=INK, font=_font(12, "bold"))
+        if is_top:
+            card.create_text(width - 13, 151, anchor="e", text="最佳",
+                             fill=ACCENT, font=_font(8, "bold"))
 
     def _on_gallery_wheel(self, event) -> None:
         # With at most 12 candidates the two rows fit without scrolling.
@@ -657,12 +955,7 @@ class SpsApp(tk.Tk):
             card = self._cards.get(record["id"])
             if card is None:
                 continue
-            is_top = record["rank"] == 1
-            selected = record["id"] == self.selected_id
-            card.configure(
-                highlightbackground=GOLD if is_top else (BLUE if selected else LINE),
-                highlightthickness=2 if (is_top or selected) else 1,
-            )
+            self._draw_gallery_card(card, record)
 
     def _select_candidate(self, candidate_id: str) -> None:
         if self.selected_id == candidate_id:
@@ -697,41 +990,39 @@ class SpsApp(tk.Tk):
             self.margin_detail.configure(text=f"综合偏好分 {top['score']:+.3f}")
 
         margin_styles = {
-            "narrow": ("分差较小 · 建议复核", GOLD_PALE, "#875800"),
-            "moderate": ("分差中等", "#E8EEF8", BLUE),
-            "clear": ("分差清晰", TEAL_PALE, TEAL_DARK),
-            "single_candidate": ("单候选", "#EEF0F3", MUTED),
+            "narrow": ("分差较小 · 建议复核", ORANGE_PALE, ORANGE_TEXT),
+            "moderate": ("分差中等", "#EEF0FF", PURPLE),
+            "clear": ("分差清晰", GREEN_PALE, GREEN_TEXT),
+            "single_candidate": ("单候选", "#F2F2F7", MUTED),
         }
         margin_text, margin_bg, margin_fg = margin_styles.get(
-            card["margin_level"], ("分差提示", "#EEF0F3", MUTED),
+            card["margin_level"], ("分差提示", "#F2F2F7", MUTED),
         )
-        self.margin_badge.configure(text=margin_text, bg=margin_bg, fg=margin_fg)
+        self.margin_badge.set(text=margin_text, fill=margin_bg, text_color=margin_fg)
         stable = evaluated.get("stability")
         if stable is None:
-            self.stability_badge.configure(text="重训报告未匹配", bg="#EEF0F3", fg=MUTED)
+            self.stability_badge.set(text="重训报告未匹配", fill="#F2F2F7", text_color=MUTED)
         else:
             styles = {
-                "high": (TEAL_PALE, TEAL_DARK),
-                "medium": (GOLD_PALE, "#875800"),
-                "low": (CORAL_PALE, "#963027"),
+                "high": (GREEN_PALE, GREEN_TEXT),
+                "medium": (ORANGE_PALE, ORANGE_TEXT),
+                "low": (RED_PALE, RED_TEXT),
             }
             bg, fg = styles[stable["stability_level"]]
             level_zh = {"high": "高", "medium": "中", "low": "低"}[stable["stability_level"]]
             consensus_label = "重训共识" if self.controls.is_default() else "默认首选共识"
-            self.stability_badge.configure(
+            self.stability_badge.set(
                 text=f"{consensus_label} {stable['base_top_support']}/{stable['refits']} · {level_zh}",
-                bg=bg, fg=fg,
+                fill=bg, text_color=fg,
             )
         if evaluated["review_recommended"]:
             text = "建议人工复核"
             if "相对分差较小" in evaluated["review_reasons"] and "重训共识未达高" in evaluated["review_reasons"]:
                 text = "两路提示 · 建议复核"
-            self.review_badge.configure(text=text, bg=GOLD_PALE, fg="#875800")
-            self.summary_accent.configure(bg=GOLD)
+            self.review_badge.set(text=text, fill=ORANGE_PALE, text_color=ORANGE_TEXT)
         else:
             passed = "两路提示均通过" if self.controls.is_default() else "当前分差未触发复核"
-            self.review_badge.configure(text=passed, bg=TEAL_PALE, fg=TEAL_DARK)
-            self.summary_accent.configure(bg=TEAL)
+            self.review_badge.set(text=passed, fill=GREEN_PALE, text_color=GREEN_TEXT)
         self._refresh_tab_buttons()
         self._render_detail()
         elapsed_note = f" · 重排 {rescore_ms:.1f} ms" if rescore_ms is not None else ""
@@ -750,10 +1041,10 @@ class SpsApp(tk.Tk):
     def _refresh_tab_buttons(self) -> None:
         for key, button in self.tab_buttons.items():
             active = key == self.active_tab
-            button.configure(
-                bg=NAVY if active else BG, fg="#FFFFFF" if active else MUTED,
-                activebackground=NAVY if active else "#E8E3D8",
-                activeforeground="#FFFFFF" if active else MUTED,
+            button.set_style(
+                fill=ACCENT if active else SEGMENT_BG,
+                text_color="#FFFFFF" if active else INK,
+                hover_fill=ACCENT_HOVER if active else "#DEDFE5",
             )
 
     def _clear_detail(self) -> None:
@@ -783,13 +1074,13 @@ class SpsApp(tk.Tk):
         top = records[0]
         if selected["id"] == top["id"]:
             text = f"当前查看：系统首选 {selected['name']}  ｜  综合偏好分 {selected['score']:+.3f}"
-            color = GOLD_DARK
+            color = ACCENT_DARK
         else:
             text = (
                 f"当前查看：第 {selected['rank']} 名 {selected['name']}  ｜  "
                 f"得分 {selected['score']:+.3f}，比首选低 {top['score'] - selected['score']:.3f} 分"
             )
-            color = BLUE
+            color = PURPLE
         tk.Label(parent, text=text, bg=CARD, fg=color, font=_font(9, "bold"),
                  anchor="w").pack(fill="x", padx=20, pady=(10, 0))
 
@@ -817,16 +1108,17 @@ class SpsApp(tk.Tk):
             row.pack(fill="x", pady=3)
             tk.Label(row, text=item["label"], bg=CARD, fg=INK, font=_font(9, "bold"),
                      width=14, anchor="w").pack(side="left")
-            canvas = tk.Canvas(row, width=300, height=14, bg="#ECE9E1", highlightthickness=0)
+            canvas = tk.Canvas(row, width=300, height=14, bg=CARD, highlightthickness=0)
             canvas.pack(side="left", padx=(4, 10))
-            canvas.create_line(150, 1, 150, 13, fill="#B8B2A7")
+            _round_rect(canvas, 0, 2, 300, 12, 5, fill="#E5E5EA")
+            canvas.create_line(150, 1, 150, 13, fill="#C7C7CC")
             delta = item["advantage_vs_runner"]
             extent = int(abs(delta) / max_abs * 144)
-            if delta >= 0:
-                canvas.create_rectangle(150, 2, 150 + extent, 12, fill=TEAL, outline="")
-            else:
-                canvas.create_rectangle(150 - extent, 2, 150, 12, fill=CORAL, outline="")
-            color = TEAL_DARK if delta > 0 else (CORAL if delta < 0 else MUTED)
+            if delta > 0:
+                _round_rect(canvas, 150, 2, 150 + extent, 12, 5, fill=ACCENT)
+            elif delta < 0:
+                _round_rect(canvas, 150 - extent, 2, 150, 12, 5, fill=PINK)
+            color = ACCENT_DARK if delta > 0 else (RED_TEXT if delta < 0 else MUTED)
             tk.Label(row, text=f"{delta:+.3f}", bg=CARD, fg=color, font=_font(9, "bold"),
                      width=8, anchor="e").pack(side="left")
             tk.Label(row, text="相对次选领先" if delta > 0 else ("相对次选落后" if delta < 0 else "持平"),
@@ -854,17 +1146,17 @@ class SpsApp(tk.Tk):
         box.pack(fill="x", padx=20, pady=(0, 5))
         for name in CONTROL_ORDER:
             item = flip["controls"][name]
-            row = tk.Frame(box, bg="#FAF8F2", highlightbackground=LINE, highlightthickness=1)
+            row = tk.Frame(box, bg="#F7F7FA")
             row.pack(fill="x", pady=3)
-            tk.Label(row, text=CONTROL_LABELS[name], bg="#FAF8F2", fg=INK,
-                     font=_font(9, "bold"), width=14, anchor="w").pack(side="left", padx=(10, 4), pady=4)
+            tk.Label(row, text=CONTROL_LABELS[name], bg="#F7F7FA", fg=INK,
+                     font=_font(9, "bold"), width=14, anchor="w").pack(side="left", padx=(12, 4), pady=5)
             current = item["current_factor"]
-            factor_color = CORAL if current < 0 else (MUTED if current == 0 else GOLD_DARK)
-            tk.Label(row, text=f"当前 ×{current:.2f}", bg="#FAF8F2", fg=factor_color,
+            factor_color = PINK if current < 0 else (MUTED if current == 0 else ACCENT_DARK)
+            tk.Label(row, text=f"当前 ×{current:.2f}", bg="#F7F7FA", fg=factor_color,
                      font=_font(9, "bold"), width=11, anchor="w").pack(side="left")
             if not item["available"]:
                 tk.Label(row, text="当前系数 ≤ 0，贡献消失或反向，不做比例外推；可直接拖动滑杆观察实际重排。",
-                         bg="#FAF8F2", fg=MUTED, font=_font(8), anchor="w").pack(side="left", padx=(4, 6))
+                         bg="#F7F7FA", fg=MUTED, font=_font(8), anchor="w").pack(side="left", padx=(4, 6))
                 continue
             parts = []
             if item["increase"]:
@@ -877,7 +1169,7 @@ class SpsApp(tk.Tk):
                 parts.append(f"↓ 降到 ×{event['factor']:.3f} → {event['challenger']} 追平")
             else:
                 parts.append(f"↓ 到 ×{MIN_EMPHASIS:g} 内不翻转")
-            tk.Label(row, text="    ｜    ".join(parts), bg="#FAF8F2", fg=TEAL_DARK,
+            tk.Label(row, text="    ｜    ".join(parts), bg="#F7F7FA", fg="#3A3A3C",
                      font=_font(8), anchor="w").pack(side="left", padx=(4, 6))
         tk.Label(frame, text="阈值由受控分数的精确线性关系解出；它表示模型推荐何时改变，不代表照片何时变美。",
                  bg=CARD, fg=MUTED, font=_font(8), anchor="w").pack(fill="x", padx=20, pady=(0, 6))
@@ -893,17 +1185,17 @@ class SpsApp(tk.Tk):
         left = tk.Frame(body, bg=CARD)
         left.pack(side="left", fill="both", expand=True)
         if evaluated["review_recommended"]:
-            verdict, color, bg = "建议人工复核", "#875800", GOLD_PALE
+            verdict, color, bg = "建议人工复核", ORANGE_TEXT, ORANGE_PALE
             why = "触发原因：" + "、".join(evaluated["review_reasons"])
         else:
             if self.controls.is_default():
-                verdict, color, bg = "两路提示均通过", TEAL_DARK, TEAL_PALE
+                verdict, color, bg = "两路提示均通过", GREEN_TEXT, GREEN_PALE
                 why = "相对分差清晰，且重训共识达到高等级。"
             else:
-                verdict, color, bg = "当前偏好下分差未触发复核", TEAL_DARK, TEAL_PALE
+                verdict, color, bg = "当前偏好下分差未触发复核", GREEN_TEXT, GREEN_PALE
                 why = "当前为可控偏好；重训报告仅针对训练默认首选，不套用于受控后的新首选。"
-        tk.Label(left, text=verdict, bg=bg, fg=color, font=_font(11, "bold"),
-                 padx=10, pady=3).pack(anchor="w")
+        Pill(left, verdict, fill=bg, text_color=color, font=_font(10, "bold"),
+             padx=12, pady=5, parent_bg=CARD).pack(anchor="w")
         tk.Label(left, text=why, bg=CARD, fg=INK, font=_font(9, "bold"),
                  anchor="w").pack(fill="x", pady=(6, 3))
         level_zh = {"clear": "清晰", "moderate": "中等", "narrow": "较小", "single_candidate": "单候选"}
@@ -931,22 +1223,27 @@ class SpsApp(tk.Tk):
                  justify="left").pack(fill="x", pady=(2, 0))
 
         if stable:
-            right = tk.Frame(body, bg="#FAF8F2", highlightbackground=LINE, highlightthickness=1)
-            right.pack(side="right", fill="y", padx=(24, 0))
-            tk.Label(right, text="留一重训首选票数", bg="#FAF8F2", fg=INK,
-                     font=_font(9, "bold")).pack(anchor="w", padx=12, pady=(7, 3))
+            right_card = RoundedCard(
+                body, fill="#F7F7FA", radius=18, padding=(14, 8), shadow=False,
+                parent_bg=CARD, width=260,
+            )
+            right_card.pack(side="right", fill="y", padx=(24, 0))
+            right = right_card.inner
+            tk.Label(right, text="留一重训首选票数", bg="#F7F7FA", fg=INK,
+                     font=_font(9, "bold")).pack(anchor="w", padx=2, pady=(2, 5))
             rows = list(stable["vote_counts"].items())
             max_votes = max(v for _, v in rows) if rows else 1
             for candidate_id, count in rows[:5]:
-                row = tk.Frame(right, bg="#FAF8F2")
-                row.pack(fill="x", padx=12, pady=2)
-                tk.Label(row, text=candidate_id, bg="#FAF8F2", fg=INK,
+                row = tk.Frame(right, bg="#F7F7FA")
+                row.pack(fill="x", padx=2, pady=2)
+                tk.Label(row, text=candidate_id, bg="#F7F7FA", fg=INK,
                          font=_font(9, "bold"), width=4, anchor="w").pack(side="left")
-                bar = tk.Canvas(row, width=130, height=10, bg="#E8E4DA", highlightthickness=0)
+                bar = tk.Canvas(row, width=130, height=10, bg="#F7F7FA", highlightthickness=0)
                 bar.pack(side="left", padx=(2, 7))
-                bar.create_rectangle(0, 0, int(130 * count / max_votes), 10,
-                                     fill=GOLD if candidate_id == stable["base_top"] else NAVY_SOFT, outline="")
-                tk.Label(row, text=f"{count} 票", bg="#FAF8F2", fg=MUTED,
+                _round_rect(bar, 0, 0, 130, 10, 5, fill="#E3E3E8")
+                _round_rect(bar, 0, 0, max(10, 130 * count / max_votes), 10, 5,
+                            fill=ACCENT if candidate_id == stable["base_top"] else "#AEAEB2")
+                tk.Label(row, text=f"{count} 票", bg="#F7F7FA", fg=MUTED,
                          font=_font(8), width=5, anchor="w").pack(side="left")
 
     def _set_status(self, text: str) -> None:
@@ -1042,6 +1339,14 @@ def smoke_test(
         app.reset_button.invoke()
         app.update_idletasks()
         app.update()
+        # Exercise the custom canvas slider callback exactly as a drag would.
+        app._slider_widgets["detail"].set_value(1.5, notify=True)
+        app.update_idletasks()
+        app.update()
+        slider_controls = dict(app.controls.emphasis)
+        app.reset_button.invoke()
+        app.update_idletasks()
+        app.update()
         # Switch to one more group if available.
         if groups_loaded > 1:
             app.next_group_button.invoke()
@@ -1062,6 +1367,7 @@ def smoke_test(
             "composition_controls": composition_controls,
             "vivid_color_top": vivid_top,
             "vivid_controls": vivid_controls,
+            "slider_detail_controls": slider_controls,
             "window": [app.winfo_width(), app.winfo_height()],
             "active_tab_after": app.active_tab,
             "current_group_after": app.current_group,
